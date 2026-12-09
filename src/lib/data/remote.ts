@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { visibleAccountEmail } from "@/lib/auth/account";
-import { claimWindowSeconds, requireSupabase } from "@/lib/env";
+import { claimWindowSeconds, hasServiceRole, requireSupabase } from "@/lib/env";
 import type { Applied, Attempt, Court, Data, Member, Notice, Payment, Payout, Penalty, Player, Reservation, Team, User, WebEvent } from "@/lib/domain/model";
 import type { FlowResult, IncomingPayment } from "@/lib/domain/model";
 
@@ -208,7 +208,134 @@ function changed<T>(before: T[], after: T[], key: (row: T) => string): T[] {
   return after.filter((row) => prev.get(key(row)) !== JSON.stringify(row));
 }
 
+async function sessionClient(): Promise<SupabaseClient> {
+  const { supabaseServer } = await import("@/lib/auth/current");
+  return supabaseServer();
+}
+
+function diffPayload(before: Data, after: Data) {
+  return {
+    profiles: changed(before.users, after.users, (row) => row.id).map((row) => ({
+      id: row.id,
+      name: row.name,
+      phone10: row.phone10,
+      clabe: row.clabe,
+      pey_bank_account_id: row.peyBankAccountId,
+      codi_status: row.codiStatus,
+    })),
+    players: changed(before.players, after.players, (row) => row.id).map((row) => ({
+      id: row.id,
+      name: row.name,
+      phone10: row.phone10,
+      created_at: row.createdAt,
+    })),
+    teams: changed(before.teams, after.teams, (row) => row.id).map((row) => ({
+      id: row.id,
+      name: row.name,
+      created_at: row.createdAt,
+    })),
+    members: changed(before.members, after.members, (row: Member) => `${row.teamId}:${row.playerId}`).map((row) => ({
+      team_id: row.teamId,
+      player_id: row.playerId,
+    })),
+    courts: changed(before.courts, after.courts, (row) => row.id).map((row) => ({
+      id: row.id,
+      name: row.name,
+      venue: row.venue,
+      sport: row.sport,
+      hourly_price_cents: row.hourlyPriceCents,
+      deposit_cents: row.depositCents,
+      availability: row.availability,
+      clabe: row.clabe,
+      pey_bank_account_id: row.peyBankAccountId,
+      codi_status: row.codiStatus,
+      active: row.active,
+      created_at: row.createdAt,
+    })),
+    reservations: changed(before.reservations, after.reservations, (row) => row.id).map((row) => ({
+      id: row.id,
+      team_id: row.teamId,
+      court_id: row.courtId,
+      captain_id: row.captainId,
+      starts_at: row.startsAt,
+      ends_at: row.endsAt,
+      total_cents: row.totalCents,
+      deposit_cents: row.depositCents,
+      player_count: row.playerCount,
+      payment_mode: row.paymentMode,
+      status: row.status,
+      claim_expires_at: row.claimExpiresAt,
+      claimed_at: row.claimedAt,
+      confirmed_at: row.confirmedAt,
+      failed_at: row.failedAt,
+      shares_issued_at: row.sharesIssuedAt,
+      created_at: row.createdAt,
+    })),
+    payments: changed(before.payments, after.payments, (row) => row.id).map((row) => ({
+      id: row.id,
+      reservation_id: row.reservationId,
+      player_id: row.playerId,
+      kind: row.kind,
+      amount_cents: row.amountCents,
+      charge_cents: row.chargeCents,
+      status: row.status,
+      payee: row.payee,
+      num_ref: row.numRef,
+      concept: row.concept,
+      pey_transaction_id: row.peyTransactionId,
+      pey_codi_id: row.peyCodiId,
+      pey_qr_id: row.peyQrId,
+      qr_string: row.qrString,
+      qr_image: row.qrImage,
+      bank_account_id: row.bankAccountId,
+      payer_clabe: row.payerClabe,
+      tracking_key: row.trackingKey,
+      date_paid: row.datePaid,
+      charge_expires_at: row.chargeExpiresAt,
+      attempt: row.attempt,
+      created_at: row.createdAt,
+    })),
+    attempts: changed(before.attempts, after.attempts, (row: Attempt) => row.id).map((row) => ({
+      id: row.id,
+      payment_id: row.paymentId,
+      transaction_id: row.transactionId,
+      qr_id: row.qrId,
+      num_ref: row.numRef,
+      expires_at: row.expiresAt,
+      created_at: row.createdAt,
+    })),
+    payouts: changed(before.payouts, after.payouts, (row: Payout) => row.id).map((row) => ({
+      id: row.id,
+      reservation_id: row.reservationId,
+      status: row.status,
+    })),
+    notices: changed(before.notices, after.notices, (row: Notice) => row.id).map((row) => ({
+      id: row.id,
+      reservation_id: row.reservationId,
+      kind: row.kind,
+      audience: row.audience,
+      phone10: row.phone10,
+      channel: row.channel,
+      body: row.body,
+      created_at: row.createdAt,
+    })),
+  };
+}
+
+async function persistAsSession(before: Data, after: Data) {
+  const payload = diffPayload(before, after);
+  const empty = Object.values(payload).every((rows) => rows.length === 0);
+  if (empty) return;
+  const supabase = await sessionClient();
+  const { error } = await supabase.rpc("commit_session_diff", { p_diff: payload });
+  if (error) throw new Error(error.message);
+}
+
 export async function persistDiff(before: Data, after: Data) {
+  if (!hasServiceRole()) {
+    await persistAsSession(before, after);
+    return;
+  }
   await upsert(
     "profiles",
     changed(before.users, after.users, (row) => row.id).map((row) => ({
@@ -400,7 +527,7 @@ let remoteChain: Promise<unknown> = Promise.resolve();
 /** One in-flight mutation per instance. Webhooks use apply_codi_event instead. */
 export function withRemote<T>(fn: (data: Data) => Promise<T> | T): Promise<T> {
   const run = remoteChain.then(async () => {
-    const before = await loadAll();
+    const before = await loadAll(hasServiceRole() ? adminDb() : await sessionClient());
     const draft = structuredClone(before);
     const result = await fn(draft);
     await persistDiff(before, draft);
@@ -414,7 +541,8 @@ export function withRemote<T>(fn: (data: Data) => Promise<T> | T): Promise<T> {
 }
 
 export async function applyRemote(event: IncomingPayment, now: string): Promise<{ result: FlowResult; reservationId: string | null }> {
-  const { data, error } = await adminDb().rpc("apply_codi_event", {
+  const db = hasServiceRole() ? adminDb() : await sessionClient();
+  const { data, error } = await db.rpc(hasServiceRole() ? "apply_codi_event" : "apply_visible_codi_event", {
     p_webhook_id: event.webhookId,
     p_type: event.type,
     p_transaction_id: event.transactionId ?? null,
@@ -431,6 +559,15 @@ export async function applyRemote(event: IncomingPayment, now: string): Promise<
   if (error) throw new Error(error.message);
   const body = (data ?? {}) as { result?: FlowResult; reservation_id?: string };
   return { result: body.result ?? "ignored", reservationId: body.reservation_id ?? null };
+}
+
+export async function expireMine(): Promise<string[] | null> {
+  const supabase = await sessionClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+  const { data, error } = await supabase.rpc("expire_my_due_claims");
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { reservation_id: string }[]).map((row) => row.reservation_id);
 }
 
 export async function expireRemote(now: string): Promise<string[]> {

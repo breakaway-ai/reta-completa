@@ -396,15 +396,16 @@ export async function simulatePayment(paymentId: string) {
 }
 
 export async function expireAndResend(): Promise<{ expired: string[]; resent: number }> {
-  if (dataMode() === "supabase" && !hasServiceRole()) {
-    console.error("[reta] Sin SUPABASE_SERVICE_ROLE_KEY no se vencen apartados ni se reenvían cobros.");
-    return { expired: [], resent: 0 };
-  }
   const now = new Date().toISOString();
   const expired =
-    dataMode() === "supabase"
+    dataMode() === "supabase" && hasServiceRole()
       ? await import("@/lib/data/remote").then((mod) => mod.expireRemote(now))
-      : await withData((data) => {
+      : dataMode() === "supabase"
+        ? await import("@/lib/data/remote").then(async (mod) => {
+            const mine = await mod.expireMine();
+            return mine ?? [];
+          })
+        : await withData((data) => {
           const next = expireDue(data, now);
           data.reservations = next.data.reservations;
           data.payments = next.data.payments;
