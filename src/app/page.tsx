@@ -44,7 +44,7 @@ export default function Landing() {
           <div aria-hidden className="absolute inset-x-[12%] top-[18%] aspect-square max-h-[46vh] rounded-full border border-papel/25" />
           <div className="relative mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-6xl flex-col px-4 pt-10 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
-              <p data-hero className="text-sm font-extrabold tracking-wide text-sol uppercase">
+              <p data-hero className="text-sm font-extrabold tracking-wide text-crema uppercase">
                 Fútbol, pádel, tenis, básquet
               </p>
               <h1 data-hero className="font-display text-hero mt-3 font-semibold tracking-tight">
@@ -55,7 +55,7 @@ export default function Landing() {
                 queda. Si no, se libera.
               </p>
               <div data-hero className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <a href="#partir" className="btn btn-sol btn-lg">
+                <a href="#partir" className="btn btn-sol btn-on-pitch btn-lg">
                   Ver cómo se parte
                 </a>
                 <Link href="/entrar?alta=1&rol=owner" className="btn btn-lg border border-papel/30 text-crema">

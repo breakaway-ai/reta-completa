@@ -16,6 +16,7 @@
   --color-arcilla: var(--token-arcilla);
   --color-arcilla-soft: var(--token-arcilla-soft);
   --color-line: var(--token-line);
+  --color-exito: var(--token-exito);
   --text-hero: clamp(2.6rem, 1.5rem + 4vw, 4.75rem);
   --text-hero--line-height: 0.98;
   --text-section: clamp(1.7rem, 1.3rem + 1.2vw, 2.6rem);
@@ -72,7 +73,12 @@
 .btn:active { transform: scale(0.98); }
 .btn-primary { background: var(--color-cancha); color: var(--color-papel); }
 .btn-primary:hover { background: var(--color-cancha-deep); }
-.btn-sol { background: var(--color-sol); color: var(--color-sol-deep); }
+.btn-sol {
+  background: var(--color-sol);
+  color: var(--color-sol-deep);
+  border: 2px solid var(--color-sol-deep);
+}
+.btn-sol.btn-on-pitch { border-color: var(--color-papel); }
 .btn-ghost { color: var(--color-cancha-deep); }
 .btn-ghost:hover { background: color-mix(in srgb, var(--color-cancha) 8%, transparent); }
 .btn-on-dark { color: var(--color-crema); }
@@ -123,10 +129,9 @@
 
 .pay-chip {
   position: absolute;
-  top: 4%;
   z-index: 2;
   display: flex;
-  translate: -50% 10px;
+  translate: -50% calc(-100% - 0.45rem);
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
@@ -142,8 +147,8 @@
 }
 .pay-chip.is-paid {
   opacity: 1;
-  translate: -50% 0;
-  background: var(--color-cancha);
+  translate: -50% calc(-100% - 0.45rem);
+  background: var(--color-exito);
   color: var(--color-papel);
 }
 

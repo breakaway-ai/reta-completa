@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CastLoop } from "./cast";
 
 const FRIENDS = [
-  { name: "Ana", amount: "$334", left: "18.7%", top: "20%" },
-  { name: "Luis", amount: "$333", left: "48%", top: "12%" },
-  { name: "Sofi", amount: "$333", left: "78%", top: "12%" },
+  { name: "Ana", amount: "$334", left: "18.7%", top: "27%" },
+  { name: "Luis", amount: "$333", left: "48%", top: "21%" },
+  { name: "Sofi", amount: "$333", left: "78%", top: "21%" },
 ] as const;
 
 /** El capi parte la hora. Los checks verdes caen sobre el equipo, no sobre el celular. */
@@ -100,7 +100,7 @@ export function SplitDemo() {
           {FRIENDS.map((friend, index) => (
             <div
               key={friend.name}
-              className={`rounded-2xl px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "bg-cancha text-papel" : "bg-crema text-tinta-suave"}`}
+              className={`rounded-2xl px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "bg-exito text-papel" : "bg-crema text-tinta-suave"}`}
             >
               {friend.name}
               <span className="mt-1 block font-display text-lg">{paid > index ? "Ya pagó" : friend.amount}</span>

@@ -3,19 +3,21 @@
  * (`--token-*`) y los iconos la leen directo. Para cambiar colores, edita solo este archivo.
  */
 export const tokens = {
-  crema: "#f6f4ee",
-  papel: "#fffcf7",
-  tinta: "#1a1f1c",
-  tintaSuave: "#5c665f",
-  cancha: "#1f7a45",
-  canchaDeep: "#123c28",
-  pitch: "#145c36",
-  menta: "#e5f4ea",
-  sol: "#f0b429",
-  solDeep: "#6e4e0c",
-  arcilla: "#c4543a",
-  arcillaSoft: "#f8e6e0",
-  line: "#e4e0d4",
+  crema: "#F7F3EC",
+  papel: "#FFFCF8",
+  tinta: "#14213D",
+  tintaSuave: "#3D4C66",
+  cancha: "#1E4FD8",
+  canchaDeep: "#14213D",
+  pitch: "#1E4FD8",
+  menta: "#E6EEFB",
+  sol: "#FF6B4A",
+  solDeep: "#14213D",
+  arcilla: "#C2412A",
+  arcillaSoft: "#FDE8E2",
+  line: "#E4D9C8",
+  /** Verde de éxito. No sigue al azul de la cancha: «Ya pagó» tiene que leerse como pagado. */
+  exito: "#157347",
 } as const;
 
 export const tokenStyle = {
@@ -32,6 +34,7 @@ export const tokenStyle = {
   "--token-arcilla": tokens.arcilla,
   "--token-arcilla-soft": tokens.arcillaSoft,
   "--token-line": tokens.line,
+  "--token-exito": tokens.exito,
 } as import("react").CSSProperties;
 
 export function markSvg(size = 64): string {
