@@ -58,6 +58,7 @@ function mapCourt(row: Record<string, unknown>): Court {
     name: String(row.name),
     venue: String(row.venue ?? ""),
     sport: asStatus(row.sport, "futbol"),
+    label: (row.label as string | null) ?? null,
     hourlyPriceCents: Number(row.hourly_price_cents),
     depositCents: row.deposit_cents == null ? null : Number(row.deposit_cents),
     availability: (row.availability as string | null) ?? null,

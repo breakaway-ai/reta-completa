@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Emoji } from "@/components/emoji";
+import { PaidMark } from "@/components/paid-mark";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/current";
 import { Countdown, LiveRefresh } from "@/components/live";
@@ -55,7 +56,7 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
           return (
             <li key={player.id} className="tile flex items-center justify-between gap-3 px-4 py-3">
               <span className="flex items-center gap-2">
-                <Emoji name={share?.status === "paid" || share?.status === "covered" ? "check" : "hourglass"} alt="" size={32} />
+                {share?.status === "paid" || share?.status === "covered" ? <PaidMark /> : <Emoji name="hourglass" alt="" size={32} />}
                 <span>
                   <span className="block font-bold">{player.name}</span>
                   <span className="text-sm text-tinta">{formatPhone(player.phone10)}</span>

@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { createRetaAction, type FormState } from "@/app/app/actions";
+import { SubmitButton } from "@/components/submit-button";
 import { Emoji } from "@/components/emoji";
 import { clabeLast4 } from "@/lib/domain/clabe";
 import { formatMXN } from "@/lib/domain/money";
@@ -29,7 +30,7 @@ export function CreateRetaForm({
   clabe: string | null;
   phone: string | null;
 }) {
-  const [state, action, pending] = useActionState(createRetaAction, empty);
+  const [state, action] = useActionState(createRetaAction, empty);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [courtId, setCourtId] = useState("");
   const [slot, setSlot] = useState<TimeSlot | null>(null);
@@ -81,7 +82,7 @@ export function CreateRetaForm({
               >
                 <Emoji name={sportEmoji(item.sport)} alt="" size={56} />
                 <span className="min-w-0">
-                  <span className="text-xs font-extrabold tracking-wide text-cancha uppercase">{SPORT_LABEL[item.sport]}</span>
+                  <span className="text-xs font-extrabold tracking-wide text-cancha uppercase">{item.label ?? SPORT_LABEL[item.sport]}</span>
                   <span className="block font-display text-2xl font-semibold text-tinta">{item.name}</span>
                   <span className="text-sm text-tinta">
                     {item.venue} · {formatMXN(item.hourlyPriceCents)} la hora
@@ -174,9 +175,7 @@ export function CreateRetaForm({
             </div>
           ))}
           {state.error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 font-semibold text-tinta">{state.error}</p> : null}
-          <button className="btn btn-primary btn-pop btn-lg w-full" disabled={pending}>
-            {pending ? "Apartando…" : `Apartar con ${formatMXN(court.depositCents ?? 0)}`}
-          </button>
+          <SubmitButton pendingLabel="Armando…">Apartar con {formatMXN(court.depositCents ?? 0)}</SubmitButton>
         </section>
       ) : null}
     </form>

@@ -512,6 +512,7 @@ export async function createCourt(owner: User, input: { name: string; venue: str
       name: input.name.trim(),
       venue: input.venue.trim(),
       sport: input.sport,
+      label: null,
       hourlyPriceCents: input.hourlyPriceCents,
       depositCents: null,
       availability: null,

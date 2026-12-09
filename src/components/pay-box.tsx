@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { formatMXN } from "@/lib/domain/money";
 import { testMode } from "@/lib/env";
 import { peyMode } from "@/lib/env";
@@ -34,14 +35,14 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
           <form action={simulateAction} className="w-full sm:w-auto">
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="next" value={next} />
-            <button className="btn btn-primary btn-lg w-full">Simular que ya cayó</button>
+            <SubmitButton pendingLabel="Cobrando…" className="btn btn-primary btn-pop btn-lg w-full">Simular que ya cayó</SubmitButton>
           </form>
         ) : null}
         {payment.status === "pending" || payment.status === "expired" ? (
           <form action={retryAction} className="w-full sm:w-auto">
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="next" value={next} />
-            <button className="btn btn-sol w-full">Reenviar el cobro</button>
+            <SubmitButton pendingLabel="Reenviando…" className="btn btn-sol btn-pop-line w-full">Reenviar el cobro</SubmitButton>
           </form>
         ) : null}
       </div>

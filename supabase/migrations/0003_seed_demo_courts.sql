@@ -94,11 +94,14 @@ begin
   insert into courts (
     id, owner_id, name, venue, sport, hourly_price_cents, deposit_cents, availability, clabe, codi_status, active
   ) values
+    ('c1111111-1111-4111-8111-111111111111', existing, 'Fut 7 Dummy 1', 'Dirección dummy, no real', 'futbol', 45000, 15000, 'Próximos 7 días, 8:00–22:00', '012180007171717175', 'active', true),
+    ('c2222222-2222-4222-8222-222222222222', existing, 'Fut 7 Dummy 2', 'Dirección dummy, no real', 'futbol', 50000, 15000, 'Próximos 7 días, 8:00–22:00', '014180007272727279', 'active', true),
+    ('c3333333-3333-4333-8333-333333333333', existing, 'Fut 7 Dummy 3', 'Dirección dummy, no real', 'futbol', 55000, 18000, 'Próximos 7 días, 9:00–23:00', '021180007373737371', 'active', true),
+    ('a6666666-6666-4666-8666-666666666666', existing, 'Fútbol Dummy 1', 'Dirección dummy, no real', 'futbol', 120000, 30000, 'Próximos 7 días, 8:00–22:00', '014180006666666662', 'active', true),
     ('a1111111-1111-4111-8111-111111111111', existing, 'Pádel Dummy 1', 'Dirección dummy, no real', 'padel', 70000, 20000, 'Próximos 7 días, 7:00–22:00', '012180001111111119', 'active', true),
-    ('a2222222-2222-4222-8222-222222222222', existing, 'Pádel Dummy 2', 'Dirección dummy, no real', 'padel', 65000, 20000, 'Próximos 7 días, 7:00–22:00', '014027000222222224', 'active', true),
-    ('a3333333-3333-4333-8333-333333333333', existing, 'Pádel Dummy 3', 'Dirección dummy, no real', 'padel', 80000, 25000, 'Próximos 7 días, 8:00–23:00', '021180000333333330', 'active', true),
-    ('a4444444-4444-4444-8444-444444444444', existing, 'Pádel Dummy 4', 'Dirección dummy, no real', 'padel', 90000, 25000, 'Próximos 7 días, 7:00–22:00', '072180000444444442', 'active', true),
-    ('a5555555-5555-4555-8555-555555555555', existing, 'Pádel Dummy 5', 'Dirección dummy, no real', 'padel', 85000, 20000, 'Próximos 7 días, 7:00–21:00', '012180005555555557', 'active', true),
-    ('a6666666-6666-4666-8666-666666666666', existing, 'Fútbol Dummy 1', 'Dirección dummy, no real', 'futbol', 120000, 30000, 'Próximos 7 días, 8:00–22:00', '014180006666666662', 'active', true)
+    ('a2222222-2222-4222-8222-222222222222', existing, 'Pádel Dummy 2', 'Dirección dummy, no real', 'padel', 80000, 25000, 'Próximos 7 días, 8:00–23:00', '014027000222222224', 'active', true),
+    ('c4444444-4444-4444-8444-444444444444', existing, 'Tenis Dummy 1', 'Dirección dummy, no real', 'tenis', 60000, 18000, 'Próximos 7 días, 7:00–21:00', '072180007474747471', 'active', true),
+    ('c5555555-5555-4555-8555-555555555555', existing, 'Básquet Dummy 1', 'Dirección dummy, no real', 'basquet', 90000, 25000, 'Próximos 7 días, 8:00–22:00', '012180007575757579', 'active', true),
+    ('c6666666-6666-4666-8666-666666666666', existing, 'Básquet Dummy 2', 'Dirección dummy, no real', 'basquet', 85000, 20000, 'Próximos 7 días, 9:00–22:00', '014027007676767671', 'active', true)
   on conflict (id) do nothing;
 end $$;

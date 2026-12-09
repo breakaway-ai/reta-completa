@@ -23,7 +23,7 @@ export default async function SettingsPage() {
         <div>
           <h1 className="font-display text-4xl font-semibold text-tinta">Ajustes</h1>
           <p className="inline-flex items-center gap-1 font-bold text-tinta">
-            <Emoji name="medal" alt="" size={22} /> {played} retas jugadas
+            <Emoji name="medal" alt="" size={22} /> {played === 1 ? "1 reta jugada" : `${played} retas jugadas`}
           </p>
         </div>
       </div>

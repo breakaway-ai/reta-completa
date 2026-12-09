@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Emoji } from "@/components/emoji";
+import { PaidMark } from "@/components/paid-mark";
 
 export type HomeItem = {
   id: string;
   kind: "mine" | "play";
   past: boolean;
   title: string;
+  emoji: string;
   court: string;
   when: string;
   players: { name: string; paid: boolean }[];
@@ -31,16 +33,17 @@ export function HomeList({ items }: { items: HomeItem[] }) {
   });
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-2 overflow-x-hidden">
+      <div className="grid grid-cols-3 gap-2 overflow-visible">
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
+            aria-pressed={tab === item.id}
             onClick={() => setTab(item.id)}
-            className={`btn min-h-12 flex-1 px-2 text-sm ${tab === item.id ? "btn-primary btn-pop" : "btn-sol btn-pop-line"}`}
+            className={`btn min-h-12 w-full px-1 text-xs sm:text-sm ${tab === item.id ? "btn-primary btn-pop" : "btn-sol btn-pop-line"}`}
           >
-            <Emoji name={item.emoji} alt="" size={22} />
-            {item.label}
+            <Emoji name={item.emoji} alt="" size={18} />
+            <span className="truncate">{item.label}</span>
           </button>
         ))}
       </div>
@@ -55,7 +58,7 @@ export function HomeList({ items }: { items: HomeItem[] }) {
             <li key={item.id}>
               <article className="tile flex flex-col gap-3 p-4">
                 <Link href={item.kind === "mine" ? `/app/retas/${item.id}` : item.payHref ?? `/app/retas/${item.id}`} className="flex items-center gap-3">
-                  <Emoji name="soccer" alt="" size={48} />
+                  <Emoji name={item.emoji} alt="" size={48} />
                   <span className="min-w-0">
                     <span className="block truncate font-display text-2xl font-semibold text-tinta">{item.title}</span>
                     <span className="block text-sm text-tinta">{item.court} · {item.when}</span>
@@ -65,7 +68,7 @@ export function HomeList({ items }: { items: HomeItem[] }) {
                   <span className="flex flex-wrap gap-2">
                     {item.players.map((player) => (
                       <span key={player.name} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${player.paid ? "bg-cancha text-papel" : "border-2 border-cancha text-cancha"}`}>
-                        <Emoji name={player.paid ? "check" : "hourglass"} alt={player.paid ? "Pagó" : "Pendiente"} size={18} />
+                        {player.paid ? <PaidMark /> : <Emoji name="hourglass" alt="Pendiente" size={18} />}
                         {player.name}
                       </span>
                     ))}
@@ -73,7 +76,7 @@ export function HomeList({ items }: { items: HomeItem[] }) {
                 ) : (
                   <span className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 font-bold text-tinta">
-                      <Emoji name={item.payHref ? "hourglass" : "check"} alt="" size={22} />
+                      {item.payHref ? <Emoji name="hourglass" alt="" size={22} /> : <PaidMark />}
                       {item.shareLabel}
                     </span>
                     {item.payHref ? <Link className="btn btn-primary btn-pop" href={item.payHref}>Pagar</Link> : null}

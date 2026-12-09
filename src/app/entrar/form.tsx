@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { SubmitButton } from "@/components/submit-button";
 import { signIn, signUp, type AuthState } from "./actions";
 
 const empty: AuthState = {};
@@ -49,7 +50,7 @@ function PasswordField({ alta }: { alta: boolean }) {
 
 export function AuthForm({ alta, mock }: { alta: boolean; mock: boolean }) {
   const action = alta ? signUp : signIn;
-  const [state, formAction, pending] = useActionState(action, empty);
+  const [state, formAction] = useActionState(action, empty);
   useEffect(() => {
     if (state.next) window.location.assign(state.next);
   }, [state.next]);
@@ -83,9 +84,9 @@ export function AuthForm({ alta, mock }: { alta: boolean; mock: boolean }) {
       <PasswordField alta={alta} />
       {state.error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 text-sm font-semibold text-arcilla">{state.error}</p> : null}
       {state.notice ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 text-sm font-semibold text-cancha">{state.notice}</p> : null}
-      <button className="btn btn-primary btn-lg w-full" disabled={pending || Boolean(state.next)}>
-        {pending || state.next ? "Entrando…" : alta ? "Crear cuenta" : "Entrar"}
-      </button>
+      <SubmitButton pendingLabel="Entrando…" className="btn btn-primary btn-pop btn-lg w-full">
+        {state.next ? "Entrando…" : alta ? "Crear cuenta" : "Entrar"}
+      </SubmitButton>
       {mock && !alta ? (
         <p className="text-sm text-tinta-suave">
           Prueba con <strong>beto@reta.completa</strong>. Contraseña <strong>reta-demo</strong>.

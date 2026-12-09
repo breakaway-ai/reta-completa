@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { updateProfileAction, type FormState } from "@/app/app/actions";
+import { SubmitButton } from "@/components/submit-button";
 import { Emoji } from "@/components/emoji";
 
 const empty: FormState = {};
@@ -17,7 +18,7 @@ export function SettingsForm({
   phone: string | null;
   clabeMask: string | null;
 }) {
-  const [state, action, pending] = useActionState(updateProfileAction, empty);
+  const [state, action] = useActionState(updateProfileAction, empty);
   const [editClabe, setEditClabe] = useState(!clabeMask);
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -48,7 +49,7 @@ export function SettingsForm({
         )}
       </div>
       {state.error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 font-semibold text-tinta">{state.error}</p> : null}
-      <button className="btn btn-primary btn-pop btn-lg w-full" disabled={pending}>{pending ? "Guardando…" : "Guardar"}</button>
+      <SubmitButton pendingLabel="Guardando…">Guardar</SubmitButton>
     </form>
   );
 }

@@ -16,6 +16,13 @@ function playersOf(data: Data, teamId: string) {
   return data.players.filter((player) => ids.includes(player.id));
 }
 
+function courtEmoji(sport: string | undefined, label: string | null | undefined) {
+  if (label === "FUT 7" || sport === "futbol") return "soccer";
+  if (sport === "tenis") return "tennis";
+  if (sport === "basquet") return "basketball";
+  return "ping-pong";
+}
+
 function isPast(endsAt: string, status: string) {
   return endsAt < new Date().toISOString() || status === "failed" || status === "cancelled";
 }
@@ -35,6 +42,7 @@ export default async function AppHome() {
         kind: "mine",
         past,
         title: team?.name ?? "Reta",
+        emoji: courtEmoji(court?.sport, court?.label),
         court: court?.name ?? "",
         when: formatWhen(reta.startsAt),
         players: players.map((player) => {
@@ -55,6 +63,7 @@ export default async function AppHome() {
       kind: "play",
       past,
       title: court?.name ?? "Reta",
+      emoji: courtEmoji(court?.sport, court?.label),
       court: team?.name ?? "",
       when: formatWhen(reta.startsAt),
       players: [],

@@ -91,6 +91,7 @@ function fixture(): Data {
     name: "Cancha Norte",
     venue: "Norte",
     sport: "futbol",
+    label: null,
     hourlyPriceCents: 100_000,
     depositCents: 20_000,
     availability: "Próximos 7 días, 8:00–22:00",

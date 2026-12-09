@@ -61,6 +61,8 @@ export type Court = {
   name: string;
   venue: string;
   sport: Sport;
+  /** Texto corto en la tarjeta, por ejemplo FUT 7. Si falta, se usa el deporte. */
+  label: string | null;
   hourlyPriceCents: number;
   /** Apartado sugerido para esta cancha, en centavos. */
   depositCents: number | null;
