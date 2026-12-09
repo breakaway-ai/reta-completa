@@ -7,6 +7,7 @@ export function CastLoop({
   alt = "",
   className = "",
   priority = false,
+  sharp = false,
 }: {
   webp: string;
   png: string;
@@ -15,10 +16,12 @@ export function CastLoop({
   alt?: string;
   className?: string;
   priority?: boolean;
+  /** Muestra el PNG nítido (retina) en lugar del WebP chico. */
+  sharp?: boolean;
 }) {
   const loading = priority ? "eager" : "lazy";
   return (
-    <div className={`cast-frame ${className}`}>
+    <div className={`cast-frame ${sharp ? "cast-sharp" : ""} ${className}`}>
       {/* El WebP animado con alfa no debe pasar por el optimizador: perdería el loop. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

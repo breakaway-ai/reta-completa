@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CastLoop } from "./cast";
 
 const FRIENDS = [
-  { name: "Ana", amount: "$334", left: "18%" },
-  { name: "Luis", amount: "$333", left: "50%" },
-  { name: "Sofi", amount: "$333", left: "82%" },
+  { name: "Ana", amount: "$334", left: "18.7%", top: "20%" },
+  { name: "Luis", amount: "$333", left: "48%", top: "12%" },
+  { name: "Sofi", amount: "$333", left: "78%", top: "12%" },
 ] as const;
 
 /** El capi parte la hora. Los checks verdes caen sobre el equipo, no sobre el celular. */
@@ -92,42 +92,49 @@ export function SplitDemo() {
               {paid === 0 ? "Nadie ha pagado su parte." : done ? "3 de 3. Reta completa." : `${paid} de 3 ya pagaron.`}
             </p>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2" aria-hidden>
-            {FRIENDS.map((friend, index) => (
-              <div
-                key={friend.name}
-                className={`rounded-2xl px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "bg-cancha text-white" : "bg-crema text-tinta-suave"}`}
-              >
-                {paid > index ? "Ya pagó" : "Por cobrar"}
-                <span className="mt-1 block font-display text-lg">{friend.amount}</span>
-              </div>
-            ))}
           </div>
-        </div>
       </div>
 
-      <div className="relative mx-auto mt-6 max-w-3xl">
-        {FRIENDS.map((friend, index) => (
-          <p key={friend.name} className={`pay-chip ${paid > index ? "is-paid" : ""}`} style={{ left: friend.left }}>
-            <span aria-hidden>{paid > index ? "✓" : "·"}</span>
-            {friend.name} {friend.amount}
-            <span className="font-bold">{paid > index ? "Ya pagó" : "Espera el aviso"}</span>
+      <div className="mx-auto mt-8 w-full max-w-[560px]">
+        <div className="grid grid-cols-3 gap-2">
+          {FRIENDS.map((friend, index) => (
+            <div
+              key={friend.name}
+              className={`rounded-2xl px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "bg-cancha text-papel" : "bg-crema text-tinta-suave"}`}
+            >
+              {friend.name}
+              <span className="mt-1 block font-display text-lg">{paid > index ? "Ya pagó" : friend.amount}</span>
+            </div>
+          ))}
+        </div>
+        <div className="relative mt-2">
+          {FRIENDS.map((friend, index) => (
+            <p
+              key={friend.name}
+              className={`pay-chip ${paid > index ? "is-paid" : ""}`}
+              style={{ left: friend.left, top: friend.top }}
+            >
+              <span aria-hidden>{paid > index ? "✓" : "·"}</span>
+              {friend.name} {friend.amount}
+              <span className="font-bold">{paid > index ? "Ya pagó" : "Espera el aviso"}</span>
+            </p>
+          ))}
+          <CastLoop
+            webp="/landing/jugadores.webp"
+            png="/landing/jugadores.png"
+            width={1080}
+            height={900}
+            alt="Ana, Luis y Sofi miran su celular mientras les llega el cobro."
+            className="w-full"
+            sharp={done}
+          />
+        {done ? (
+          <p className="mt-3 rounded-2xl bg-cancha-deep px-4 py-3 text-center text-sm font-semibold text-crema">
+            Reta completa. Vale le transfiere los $1,000 que faltan al dueño, con la referencia «Halcones».
           </p>
-        ))}
-        <CastLoop
-          webp="/landing/jugadores.webp"
-          png="/landing/jugadores.png"
-          width={640}
-          height={540}
-          alt="Ana, Luis y Sofi miran su celular, de espaldas, mientras les llega el cobro."
-          className="w-full"
-        />
+        ) : null}
+        </div>
       </div>
-      {done ? (
-        <p className="mx-auto mt-4 max-w-xl rounded-2xl bg-cancha-deep px-4 py-3 text-center font-semibold text-crema">
-          Reta completa. Vale le transfiere los $1,000 que faltan al dueño, con la referencia «Halcones».
-        </p>
-      ) : null}
     </section>
   );
 }

@@ -7,10 +7,15 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   const alta = params.alta === "1";
   const role = params.rol === "owner" ? "owner" : "captain";
   return (
+    <div className="flex flex-1 flex-col">
+    <header className="border-b border-papel/10 bg-cancha-deep text-crema">
+      <div className="mx-auto flex max-w-lg px-5 py-3">
+        <Link href="/" className="font-display text-2xl font-semibold">
+          Reta Completa
+        </Link>
+      </div>
+    </header>
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-5 py-10">
-      <Link href="/" className="font-display text-2xl font-semibold text-cancha-deep">
-        Reta Completa
-      </Link>
       <div>
         <h1 className="font-display text-4xl font-semibold text-cancha-deep">{alta ? "Crea tu cuenta" : "Entra"}</h1>
         <p className="mt-2 text-tinta-suave">
@@ -44,5 +49,6 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
         )}
       </p>
     </main>
+    </div>
   );
 }

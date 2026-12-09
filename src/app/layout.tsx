@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito_Sans } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
+import { tokens, tokenStyle } from "@/design/tokens";
 import { testBadgeLabel } from "@/lib/env";
 import "./globals.css";
 
@@ -9,10 +11,18 @@ const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito", weig
 export const metadata: Metadata = {
   title: "Reta Completa",
   description: "Aparta la cancha cuando tu equipo de verdad paga. Fútbol, pádel, tenis y básquet.",
+  icons: {
+    icon: [
+      { url: "/icon", type: "image/png" },
+      { url: "/mark", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+    ],
+    apple: "/apple-icon",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1f7a45",
+  themeColor: tokens.cancha,
   colorScheme: "light",
 };
 
@@ -21,7 +31,7 @@ export const dynamic = "force-dynamic";
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const badge = testBadgeLabel();
   return (
-    <html lang="es-MX" className={`${fraunces.variable} ${nunito.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="es-MX" className={`${fraunces.variable} ${nunito.variable} h-full antialiased`} style={tokenStyle} suppressHydrationWarning>
       <body className="flex min-h-full flex-col font-sans text-tinta">
         <a href="#contenido" className="skip-link">
           Saltar al contenido
@@ -32,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div id="contenido" className="flex min-h-full flex-1 flex-col outline-none">
           {children}
         </div>
+        <SiteFooter />
       </body>
     </html>
   );

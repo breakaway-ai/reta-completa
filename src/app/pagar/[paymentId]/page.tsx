@@ -17,10 +17,15 @@ export default async function PlayerPayPage({ params }: { params: Promise<{ paym
   if (!bundle || !current || !player) notFound();
   const next = `/pagar/${paymentId}`;
   return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b border-papel/10 bg-cancha-deep text-crema">
+        <div className="mx-auto max-w-xl px-5 py-3">
+          <p className="font-display text-2xl font-semibold">Reta Completa</p>
+        </div>
+      </header>
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 py-10">
       <LiveRefresh href={next} />
-      <p className="font-display text-2xl font-semibold text-cancha-deep">Reta Completa</p>
-      <h1 className="font-display text-4xl font-semibold">{player.name}</h1>
+      <h1 className="font-display text-4xl font-semibold text-cancha-deep">{player.name}</h1>
       <PayBox
         payment={current}
         next={next}
@@ -28,5 +33,6 @@ export default async function PlayerPayPage({ params }: { params: Promise<{ paym
         detail="Si no te llegó la notificación al banco, paga con este código. No necesitas cuenta."
       />
     </main>
+    </div>
   );
 }

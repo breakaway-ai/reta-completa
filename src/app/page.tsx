@@ -14,7 +14,7 @@ export default function Landing() {
     <main className="flex flex-1 flex-col">
       <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
       <LandingMotion>
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-cancha-deep text-crema">
+        <header className="sticky top-0 z-40 border-b border-papel/10 bg-cancha-deep text-crema">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="min-w-0">
               <p className="font-display text-xl leading-none font-semibold tracking-tight sm:text-2xl">Reta Completa</p>
@@ -31,17 +31,17 @@ export default function Landing() {
           </div>
         </header>
 
-        <section className="relative overflow-hidden bg-[#145c36] text-crema">
+        <section className="relative overflow-hidden bg-pitch text-crema">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 opacity-40"
             style={{
               backgroundImage:
-                "linear-gradient(to right, rgb(255 255 255 / 0.22) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.16) 1px, transparent 1px)",
+                "linear-gradient(to right, color-mix(in srgb, var(--token-papel) 22%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--token-papel) 16%, transparent) 1px, transparent 1px)",
               backgroundSize: "42px 42px",
             }}
           />
-          <div aria-hidden className="absolute inset-x-[12%] top-[18%] aspect-square max-h-[46vh] rounded-full border border-white/25" />
+          <div aria-hidden className="absolute inset-x-[12%] top-[18%] aspect-square max-h-[46vh] rounded-full border border-papel/25" />
           <div className="relative mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-6xl flex-col px-4 pt-10 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
               <p data-hero className="text-sm font-extrabold tracking-wide text-sol uppercase">
@@ -58,7 +58,7 @@ export default function Landing() {
                 <a href="#partir" className="btn btn-sol btn-lg">
                   Ver cómo se parte
                 </a>
-                <Link href="/entrar?alta=1&rol=owner" className="btn btn-lg border border-white/30 text-crema">
+                <Link href="/entrar?alta=1&rol=owner" className="btn btn-lg border border-papel/30 text-crema">
                   Soy dueño de cancha
                 </Link>
               </div>

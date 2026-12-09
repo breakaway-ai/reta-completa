@@ -23,7 +23,7 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
         // eslint-disable-next-line @next/next/no-img-element
         <img
           alt="Código para pagar desde la app del banco"
-          className="w-56 rounded-2xl border border-line bg-white p-2"
+          className="w-56 rounded-2xl border border-line bg-papel p-2"
           src={`data:image/png;base64,${payment.qrImage}`}
         />
       ) : (
