@@ -18,10 +18,10 @@ export default function Landing() {
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="min-w-0">
               <p className="font-display text-xl leading-none font-semibold tracking-tight sm:text-2xl">Reta Completa</p>
-              <p className="mt-1 text-[0.7rem] font-bold tracking-wider text-sol uppercase">Jueves · 21:00 · por confirmar</p>
+              <p className="mt-1 text-[0.7rem] font-bold tracking-wider text-sol uppercase">Jue · 21:00</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Link href="/entrar" className="btn btn-ghost px-3 text-crema">
+              <Link href="/entrar" className="btn btn-on-dark px-3">
                 Entrar
               </Link>
               <Link href="/entrar?alta=1" className="btn btn-sol px-4">

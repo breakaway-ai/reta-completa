@@ -74,6 +74,8 @@
 .btn-sol { background: var(--color-sol); color: var(--color-sol-deep); }
 .btn-ghost { color: var(--color-cancha-deep); }
 .btn-ghost:hover { background: color-mix(in srgb, var(--color-cancha) 8%, transparent); }
+.btn-on-dark { color: var(--color-crema); }
+.btn-on-dark:hover { background: rgb(255 255 255 / 12%); }
 .btn-lg { min-height: 3.25rem; padding-inline: 1.4rem; font-size: 1.05rem; }
 .btn:disabled { opacity: 0.55; }
 
