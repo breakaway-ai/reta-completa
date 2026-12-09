@@ -99,6 +99,10 @@ export function requireSupabaseAuth() {
   return { url, anonKey };
 }
 
+export function hasServiceRole(): boolean {
+  return present("SUPABASE_SERVICE_ROLE_KEY") !== undefined;
+}
+
 export function requireSupabase() {
   const { url, anonKey } = requireSupabaseAuth();
   const serviceRoleKey = present("SUPABASE_SERVICE_ROLE_KEY");

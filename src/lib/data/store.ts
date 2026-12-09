@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { dataMode } from "@/lib/env";
+import { dataMode, hasServiceRole } from "@/lib/env";
 import { seedData } from "./seed";
 import type { Data } from "@/lib/domain/model";
 
@@ -43,6 +43,10 @@ export function withData<T>(fn: (data: Data) => Promise<T> | T): Promise<T> {
 export async function readData(): Promise<Data> {
   if (dataMode() === "supabase") {
     const { loadAll } = await import("./remote");
+    if (!hasServiceRole()) {
+      const { supabaseServer } = await import("@/lib/auth/current");
+      return loadAll(await supabaseServer());
+    }
     return loadAll();
   }
   return structuredClone(await load());

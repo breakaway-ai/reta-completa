@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { visibleAccountEmail } from "@/lib/auth/account";
 import { claimWindowSeconds, requireSupabase } from "@/lib/env";
 import type { Applied, Attempt, Court, Data, Member, Notice, Payment, Payout, Penalty, Player, Reservation, Team, User, WebEvent } from "@/lib/domain/model";
 import type { FlowResult, IncomingPayment } from "@/lib/domain/model";
@@ -24,7 +25,7 @@ function mapUser(row: Record<string, unknown>): User {
     id: String(row.id),
     role: row.role === "owner" ? "owner" : "captain",
     name: String(row.name ?? ""),
-    email: (row.email as string | null) ?? null,
+    email: visibleAccountEmail(row.email as string | null),
     phone10: (row.phone10 as string | null) ?? null,
     passwordHash: null,
     passwordSalt: null,
@@ -116,28 +117,28 @@ function mapPayment(row: Record<string, unknown>): Payment {
   };
 }
 
-async function rows(table: string): Promise<Record<string, unknown>[]> {
-  const { data, error } = await adminDb().from(table).select("*");
+async function rows(db: SupabaseClient, table: string): Promise<Record<string, unknown>[]> {
+  const { data, error } = await db.from(table).select("*");
   if (error) throw new Error(error.message);
   return (data ?? []) as Record<string, unknown>[];
 }
 
-export async function loadAll(): Promise<Data> {
+export async function loadAll(db: SupabaseClient = adminDb()): Promise<Data> {
   const [users, players, teams, members, courts, reservations, payments, attempts, penalties, payouts, events, applied, notices] =
     await Promise.all([
-      rows("profiles"),
-      rows("players"),
-      rows("teams"),
-      rows("team_members"),
-      rows("courts"),
-      rows("reservations"),
-      rows("payments"),
-      rows("charge_attempts"),
-      rows("penalties"),
-      rows("owner_payouts"),
-      rows("webhook_events"),
-      rows("applied_transactions"),
-      rows("notices"),
+      rows(db, "profiles"),
+      rows(db, "players"),
+      rows(db, "teams"),
+      rows(db, "team_members"),
+      rows(db, "courts"),
+      rows(db, "reservations"),
+      rows(db, "payments"),
+      rows(db, "charge_attempts"),
+      rows(db, "penalties"),
+      rows(db, "owner_payouts"),
+      rows(db, "webhook_events"),
+      rows(db, "applied_transactions"),
+      rows(db, "notices"),
     ]);
   return {
     users: users.map(mapUser),

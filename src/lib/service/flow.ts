@@ -1,4 +1,4 @@
-import { chargeAmountCents, claimWindowSeconds, dataMode, paymentMode, peyMode } from "@/lib/env";
+import { chargeAmountCents, claimWindowSeconds, dataMode, hasServiceRole, paymentMode, peyMode } from "@/lib/env";
 import { applyToState, ensureAnnouncements, expireDue } from "@/lib/domain/apply";
 import { addSeconds, buildConcept, buildNumRef } from "@/lib/domain/concept";
 import { normalizeClabe } from "@/lib/domain/clabe";
@@ -396,6 +396,10 @@ export async function simulatePayment(paymentId: string) {
 }
 
 export async function expireAndResend(): Promise<{ expired: string[]; resent: number }> {
+  if (dataMode() === "supabase" && !hasServiceRole()) {
+    console.error("[reta] Sin SUPABASE_SERVICE_ROLE_KEY no se vencen apartados ni se reenvían cobros.");
+    return { expired: [], resent: 0 };
+  }
   const now = new Date().toISOString();
   const expired =
     dataMode() === "supabase"
