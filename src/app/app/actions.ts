@@ -28,26 +28,28 @@ function fail(error: unknown): FormState {
 }
 
 export async function createRetaAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const captain = await requireRole("captain");
+  const captain = await requireUser();
   try {
     const startsAt = cdmxInputToIso(String(form.get("startsAt") ?? ""));
-    const totalCents = pesosInputToCents(String(form.get("total") ?? ""));
-    const depositCents = pesosInputToCents(String(form.get("deposit") ?? ""));
-    if (!startsAt || totalCents === null || depositCents === null) return { error: "Revisa la hora y los montos." };
+    if (!startsAt) return { error: "Elige un horario." };
+    const { snapshot } = await import("@/lib/service/read");
+    const data = await snapshot();
+    const court = data.courts.find((item) => item.id === String(form.get("courtId") ?? "") && item.active);
+    if (!court || court.depositCents == null) return { error: "Esa cancha no está disponible." };
     const names = form.getAll("playerName").map(String);
     const phones = form.getAll("playerPhone").map(String);
-    const mode = form.get("paymentMode") === "direct" ? "direct" : "captain";
+    const emails = form.getAll("playerEmail").map(String);
     const phone = toPhone10(String(form.get("captainPhone") ?? "")) ?? captain.phone10;
     if (!phone) return { error: "Necesitamos tu celular de 10 dígitos para el apartado." };
     const id = await createReta({
       captain: { ...captain, phone10: phone },
-      courtId: String(form.get("courtId") ?? ""),
+      courtId: court.id,
       startsAt,
-      totalCents,
-      depositCents,
+      totalCents: court.hourlyPriceCents,
+      depositCents: court.depositCents,
       teamName: String(form.get("teamName") ?? ""),
-      players: parseRoster(names, phones),
-      paymentMode: mode,
+      players: parseRoster(names, phones, emails),
+      paymentMode: "captain",
       captainClabe: String(form.get("clabe") ?? ""),
     });
     redirect(`/app/retas/${id}/deposito`);
@@ -55,6 +57,21 @@ export async function createRetaAction(_prev: FormState, form: FormData): Promis
     if (typeof error === "object" && error && "digest" in error) throw error;
     return fail(error);
   }
+}
+
+export async function savePhoneAction(form: FormData) {
+  const user = await requireUser();
+  const next = String(form.get("next") ?? "/app");
+  const back = next.startsWith("/") ? next : "/app";
+  const phone = toPhone10(String(form.get("phone") ?? ""));
+  if (!phone) redirect(`${back}${back.includes("?") ? "&" : "?"}telefono=mal`);
+  const { withData } = await import("@/lib/data/store");
+  await withData((data) => {
+    const row = data.users.find((item) => item.id === user.id);
+    if (!row) throw new AppError("No encontramos tu cuenta.");
+    row.phone10 = phone;
+  });
+  redirect(back);
 }
 
 export async function createCourtAction(_prev: FormState, form: FormData): Promise<FormState> {

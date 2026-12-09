@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth/current";
+import { requireUser } from "@/lib/auth/current";
 import { PayBox } from "@/components/pay-box";
 import { LiveRefresh } from "@/components/live";
 import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/read";
@@ -9,7 +9,7 @@ import { cancelAction } from "@/app/app/actions";
 
 export default async function DepositPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireRole("captain");
+  const user = await requireUser();
   await prepareReservation(id);
   const data = await snapshot();
   if (!canSeeReservation(user, data, id)) notFound();

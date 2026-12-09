@@ -1,9 +1,9 @@
-import { requireRole } from "@/lib/auth/current";
+import { requireUser } from "@/lib/auth/current";
 import { formatPhone } from "@/lib/domain/phone";
 import { snapshot } from "@/lib/service/read";
 
 export default async function EquiposPage() {
-  const user = await requireRole("captain");
+  const user = await requireUser();
   const data = await snapshot();
   const teams = data.teams.filter((team) => team.captainId === user.id);
   return (

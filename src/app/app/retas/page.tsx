@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth/current";
+import { requireUser } from "@/lib/auth/current";
 import { formatWhen } from "@/lib/domain/concept";
 import { formatMXN } from "@/lib/domain/money";
 import { STATUS_LABEL } from "@/lib/domain/model";
 import { snapshot } from "@/lib/service/read";
 
 export default async function RetasPage() {
-  const user = await requireRole("captain");
+  const user = await requireUser();
   const data = await snapshot();
   const retas = data.reservations
     .filter((item) => item.captainId === user.id)

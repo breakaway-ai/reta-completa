@@ -51,6 +51,8 @@ export function seedData(): Data {
       hourlyPriceCents: 70_000,
       depositCents: 20_000,
       availability: hours,
+      opensHour: 7,
+      closesHour: 22,
       clabe: clabe("01218000111111111"),
     },
     {
@@ -62,6 +64,8 @@ export function seedData(): Data {
       hourlyPriceCents: 65_000,
       depositCents: 20_000,
       availability: hours,
+      opensHour: 7,
+      closesHour: 22,
       clabe: clabe("01402700022222222"),
     },
     {
@@ -73,6 +77,8 @@ export function seedData(): Data {
       hourlyPriceCents: 80_000,
       depositCents: 25_000,
       availability: "Próximos 7 días, 8:00–23:00",
+      opensHour: 8,
+      closesHour: 23,
       clabe: clabe("02118000033333333"),
     },
     {
@@ -84,6 +90,8 @@ export function seedData(): Data {
       hourlyPriceCents: 90_000,
       depositCents: 25_000,
       availability: hours,
+      opensHour: 7,
+      closesHour: 22,
       clabe: clabe("07218000044444444"),
     },
     {
@@ -95,6 +103,8 @@ export function seedData(): Data {
       hourlyPriceCents: 85_000,
       depositCents: 20_000,
       availability: "Próximos 7 días, 7:00–21:00",
+      opensHour: 7,
+      closesHour: 21,
       clabe: clabe("01218000555555555"),
     },
     {
@@ -106,6 +116,8 @@ export function seedData(): Data {
       hourlyPriceCents: 120_000,
       depositCents: 30_000,
       availability: "Próximos 7 días, 8:00–22:00",
+      opensHour: 8,
+      closesHour: 22,
       clabe: clabe("01418000666666666"),
     },
   ];

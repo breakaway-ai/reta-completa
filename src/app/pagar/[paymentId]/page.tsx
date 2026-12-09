@@ -1,11 +1,22 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { savePhoneAction } from "@/app/app/actions";
+import { currentUser } from "@/lib/auth/current";
 import { PayBox } from "@/components/pay-box";
 import { LiveRefresh } from "@/components/live";
 import { reservationBundle, snapshot } from "@/lib/service/read";
 import { prepareReservation } from "@/lib/service/flow";
 
-export default async function PlayerPayPage({ params }: { params: Promise<{ paymentId: string }> }) {
+export default async function PlayerPayPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ paymentId: string }>;
+  searchParams: Promise<{ telefono?: string }>;
+}) {
   const { paymentId } = await params;
+  const query = await searchParams;
+  const user = await currentUser();
   const data = await snapshot();
   const payment = data.payments.find((item) => item.id === paymentId);
   if (!payment || payment.kind !== "share") notFound();
@@ -17,22 +28,34 @@ export default async function PlayerPayPage({ params }: { params: Promise<{ paym
   if (!bundle || !current || !player) notFound();
   const next = `/pagar/${paymentId}`;
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="border-b border-papel/10 bg-cancha-deep text-crema">
-        <div className="mx-auto max-w-xl px-5 py-3">
-          <p className="font-display text-2xl font-semibold">Reta Completa</p>
+    <div className="flex flex-1 flex-col bg-papel">
+      <header className="border-b border-line bg-cancha text-papel">
+        <div className="mx-auto max-w-xl px-4 py-3">
+          <Link href="/app" className="font-display text-2xl font-semibold">Reta Completa</Link>
         </div>
       </header>
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-5 py-10">
-      <LiveRefresh href={next} />
-      <h1 className="font-display text-4xl font-semibold text-cancha-deep">{player.name}</h1>
-      <PayBox
-        payment={current}
-        next={next}
-        title={current.status === "paid" ? "Listo, tu parte ya cayó" : `Tu parte, ${player.name}`}
-        detail="Paga con el código del banco. No necesitas cuenta."
-      />
-    </main>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-8 pb-28">
+        <LiveRefresh href={next} />
+        <p className="text-sm font-extrabold text-cancha">Tu parte</p>
+        <h1 className="font-display text-4xl font-semibold text-tinta">{player.name}</h1>
+        {user && !user.phone10 && current.status !== "paid" ? (
+          <form action={savePhoneAction} className="card flex flex-col gap-3 p-5">
+            <h2 className="font-display text-2xl font-semibold text-tinta">¿Cuál es tu cel?</h2>
+            <p className="text-tinta">Lo guardamos en tu cuenta y no te lo volvemos a pedir. El cobro de CoDi sigue yendo al celular de la reta.</p>
+            <input type="hidden" name="next" value={next} />
+            <input className="field" name="phone" required inputMode="numeric" autoComplete="tel" placeholder="10 dígitos" />
+            {query.telefono === "mal" ? <p className="font-semibold text-tinta">Tiene que ser de 10 dígitos.</p> : null}
+            <button className="btn btn-primary btn-lg w-full">Guardar y seguir</button>
+          </form>
+        ) : (
+          <PayBox
+            payment={current}
+            next={next}
+            title={current.status === "paid" ? "Listo, tu parte ya cayó" : `Tu parte, ${player.name}`}
+            detail="Paga con el código del banco. No necesitas otra cuenta."
+          />
+        )}
+      </main>
     </div>
   );
 }

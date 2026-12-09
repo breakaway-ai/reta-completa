@@ -41,6 +41,7 @@ export type Player = {
   id: string;
   name: string;
   phone10: string;
+  email: string | null;
   createdBy: string;
   createdAt: string;
 };
@@ -65,6 +66,10 @@ export type Court = {
   depositCents: number | null;
   /** Horario de muestra, por ejemplo los próximos 7 días. */
   availability: string | null;
+  /** Primera hora del día en que se puede apartar, hora local de CDMX. */
+  opensHour: number;
+  /** Hora en que ya no se abre un turno nuevo. */
+  closesHour: number;
   clabe: string;
   peyBankAccountId: string | null;
   codiStatus: CodiStatus;

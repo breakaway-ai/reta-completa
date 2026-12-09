@@ -41,6 +41,7 @@ function mapPlayer(row: Record<string, unknown>): Player {
     id: String(row.id),
     name: String(row.name),
     phone10: String(row.phone10),
+    email: (row.email as string | null) ?? null,
     createdBy: String(row.created_by),
     createdAt: String(row.created_at),
   };
@@ -60,6 +61,8 @@ function mapCourt(row: Record<string, unknown>): Court {
     hourlyPriceCents: Number(row.hourly_price_cents),
     depositCents: row.deposit_cents == null ? null : Number(row.deposit_cents),
     availability: (row.availability as string | null) ?? null,
+    opensHour: Number(row.opens_hour ?? 7),
+    closesHour: Number(row.closes_hour ?? 22),
     clabe: String(row.clabe),
     peyBankAccountId: (row.pey_bank_account_id as string | null) ?? null,
     codiStatus: asStatus(row.codi_status, "pending"),
@@ -227,6 +230,7 @@ function diffPayload(before: Data, after: Data) {
       id: row.id,
       name: row.name,
       phone10: row.phone10,
+      email: row.email,
       created_at: row.createdAt,
     })),
     teams: changed(before.teams, after.teams, (row) => row.id).map((row) => ({
@@ -329,6 +333,12 @@ async function persistAsSession(before: Data, after: Data) {
   const supabase = await sessionClient();
   const { error } = await supabase.rpc("commit_session_diff", { p_diff: payload });
   if (error) throw new Error(error.message);
+  const emails = payload.players.filter((row) => row.email);
+  if (emails.length === 0) return;
+  const { error: emailError } = await supabase.rpc("set_player_emails", {
+    p_rows: emails.map((row) => ({ id: row.id, email: row.email })),
+  });
+  if (emailError) throw new Error(emailError.message);
 }
 
 export async function persistDiff(before: Data, after: Data) {

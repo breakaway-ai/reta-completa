@@ -94,6 +94,8 @@ function fixture(): Data {
     hourlyPriceCents: 100_000,
     depositCents: 20_000,
     availability: "Próximos 7 días, 8:00–22:00",
+    opensHour: 8,
+    closesHour: 22,
     clabe: "014027000222222224",
     peyBankAccountId: "ba-own",
     codiStatus: "active",
@@ -102,8 +104,8 @@ function fixture(): Data {
   });
   data.teams.push({ id: "t1", name: "Halcones", captainId: "cap", createdAt: NOW });
   data.players.push(
-    { id: "p1", name: "Ana", phone10: "5533333333", createdBy: "cap", createdAt: NOW },
-    { id: "p2", name: "Luis", phone10: "5544444444", createdBy: "cap", createdAt: NOW },
+    { id: "p1", name: "Ana", phone10: "5533333333", email: null, createdBy: "cap", createdAt: NOW },
+    { id: "p2", name: "Luis", phone10: "5544444444", email: null, createdBy: "cap", createdAt: NOW },
   );
   data.reservations.push(reservation());
   data.payments.push(

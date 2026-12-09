@@ -78,7 +78,7 @@ export type CreateRetaInput = {
   totalCents: number;
   depositCents: number;
   teamName: string;
-  players: { name: string; phone10: string }[];
+  players: { name: string; phone10: string; email: string | null }[];
   paymentMode: PayMode;
   captainClabe: string | null;
 };
@@ -125,6 +125,7 @@ export async function createReta(input: CreateRetaInput): Promise<string> {
         id: playerId,
         name: player.name.trim(),
         phone10: player.phone10,
+        email: player.email,
         createdBy: captain.id,
         createdAt: now,
       });
@@ -514,6 +515,8 @@ export async function createCourt(owner: User, input: { name: string; venue: str
       hourlyPriceCents: input.hourlyPriceCents,
       depositCents: null,
       availability: null,
+      opensHour: 7,
+      closesHour: 22,
       clabe,
       peyBankAccountId: account.id,
       codiStatus: account.codiStatus,
@@ -532,15 +535,17 @@ export function isSport(value: string): value is Sport {
   return value === "futbol" || value === "padel" || value === "tenis" || value === "basquet";
 }
 
-export function parseRoster(names: string[], phones: string[]) {
+export function parseRoster(names: string[], phones: string[], emails: string[] = []) {
   if (names.length !== phones.length || names.length < 1) {
     throw new AppError("Escribe el nombre y el celular de cada jugador.");
   }
   const players = names.map((name, index) => {
     const phone10 = toPhone10(phones[index] ?? "");
+    const rawEmail = (emails[index] ?? "").trim().toLowerCase();
+    const email = rawEmail.includes("@") ? rawEmail : null;
     if (!name.trim()) throw new AppError("A cada jugador le falta el nombre.");
     if (!phone10) throw new AppError(`El celular de ${name.trim()} tiene que ser de 10 dígitos.`);
-    return { name: name.trim(), phone10 };
+    return { name: name.trim(), phone10, email };
   });
   const unique = new Set(players.map((player) => player.phone10));
   if (unique.size !== players.length) throw new AppError("Hay dos jugadores con el mismo celular.");

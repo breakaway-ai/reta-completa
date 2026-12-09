@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { signIn, signUp, type AuthState } from "./actions";
 
 const empty: AuthState = {};
@@ -47,32 +47,41 @@ function PasswordField({ alta }: { alta: boolean }) {
   );
 }
 
-export function AuthForm({ alta, role, mock }: { alta: boolean; role: "captain" | "owner"; mock: boolean }) {
+export function AuthForm({ alta, mock }: { alta: boolean; mock: boolean }) {
   const action = alta ? signUp : signIn;
   const [state, formAction, pending] = useActionState(action, empty);
+  useEffect(() => {
+    if (state.next) window.location.assign(state.next);
+  }, [state.next]);
   return (
     <form action={formAction} className="card flex flex-col gap-4 p-6">
-      <input type="hidden" name="role" value={role} />
       {alta ? (
         <label className="flex flex-col gap-1 text-sm font-bold">
           Nombre
-          <input className="field font-normal" name="name" required placeholder="Beto Ríos" />
+          <input className="field font-normal" name="name" required placeholder="Beto" autoComplete="name" />
         </label>
       ) : null}
       <label className="flex flex-col gap-1 text-sm font-bold">
-        Correo o celular
-        <input className="field font-normal" name="login" required placeholder="beto@reta.completa o 5511111111" autoComplete="username" />
+        {alta ? "Correo" : "Correo o celular"}
+        <input
+          className="field font-normal"
+          name={alta ? "email" : "login"}
+          required
+          type={alta ? "email" : "text"}
+          placeholder={alta ? "beto@correo.com" : "tu correo o 10 dígitos"}
+          autoComplete="username"
+          inputMode={alta ? "email" : "text"}
+        />
       </label>
       <PasswordField alta={alta} />
-      {state.error ? <p className="rounded-xl bg-arcilla-soft px-3 py-2 text-sm font-semibold text-arcilla">{state.error}</p> : null}
-      {state.notice ? <p className="rounded-xl bg-menta px-3 py-2 text-sm font-semibold text-cancha-deep">{state.notice}</p> : null}
-      <button className="btn btn-primary" disabled={pending}>
-        {pending ? "Un momento…" : alta ? "Crear cuenta" : "Entrar"}
+      {state.error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 text-sm font-semibold text-arcilla">{state.error}</p> : null}
+      {state.notice ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 text-sm font-semibold text-cancha">{state.notice}</p> : null}
+      <button className="btn btn-primary btn-lg w-full" disabled={pending || Boolean(state.next)}>
+        {pending || state.next ? "Entrando…" : alta ? "Crear cuenta" : "Entrar"}
       </button>
       {mock && !alta ? (
         <p className="text-sm text-tinta-suave">
-          Cuentas de prueba: <strong>beto@reta.completa</strong> (capitán) y <strong>lupe@reta.completa</strong> (dueña).
-          Contraseña <strong>reta-demo</strong>.
+          Prueba con <strong>beto@reta.completa</strong>. Contraseña <strong>reta-demo</strong>.
         </p>
       ) : null}
     </form>
