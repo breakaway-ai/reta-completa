@@ -1,0 +1,133 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CastLoop } from "./cast";
+
+const FRIENDS = [
+  { name: "Ana", amount: "$334", left: "18%" },
+  { name: "Luis", amount: "$333", left: "50%" },
+  { name: "Sofi", amount: "$333", left: "82%" },
+] as const;
+
+/** El capi parte la hora. Los checks verdes caen sobre el equipo, no sobre el celular. */
+export function SplitDemo() {
+  const root = useRef<HTMLElement>(null);
+  const timers = useRef<number[]>([]);
+  const played = useRef(false);
+  const [paid, setPaid] = useState(0);
+  const [running, setRunning] = useState(false);
+
+  function clear() {
+    for (const id of timers.current) window.clearTimeout(id);
+    timers.current = [];
+  }
+
+  const play = useCallback((reduced = false) => {
+    clear();
+    if (reduced) {
+      setPaid(FRIENDS.length);
+      setRunning(false);
+      return;
+    }
+    setRunning(true);
+    setPaid(0);
+    FRIENDS.forEach((_, index) => {
+      const id = window.setTimeout(() => {
+        setPaid(index + 1);
+        if (index === FRIENDS.length - 1) setRunning(false);
+      }, 700 + index * 650);
+      timers.current.push(id);
+    });
+  }, []);
+
+  useEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || played.current) return;
+        played.current = true;
+        play(reduced);
+        observer.disconnect();
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      clear();
+    };
+  }, [play]);
+
+  const done = paid === FRIENDS.length;
+
+  return (
+    <section ref={root} id="partir" className="scroll-mt-24" aria-labelledby="partir-titulo">
+      <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+        <div data-reveal className="mx-auto w-40 sm:w-52 lg:w-full">
+          <CastLoop
+            webp="/landing/capitan.webp"
+            png="/landing/capitan.png"
+            width={320}
+            height={540}
+            alt="Vale, el capi, muestra el celular con el que parte la hora."
+          />
+          <p className="text-center text-sm font-extrabold text-cancha-deep">Vale, el capi</p>
+        </div>
+        <div>
+          <p className="text-sm font-extrabold tracking-wide text-cancha uppercase">El momento</p>
+          <h2 id="partir-titulo" className="font-display text-section mt-2 max-w-[16ch] font-semibold text-cancha-deep">
+            El capi parte la cancha. El equipo se pone verde.
+          </h2>
+          <p className="mt-3 max-w-[52ch] text-tinta-suave">
+            Cancha Norte, jueves 9 pm, $1,200. Vale ya dejó $200 de apartado directo al dueño: la hora queda tomada.
+            Lo que falta se parte en tres y cada aviso llega por CoDi a la app del banco.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button type="button" className="btn btn-primary" onClick={() => play(false)} disabled={running}>
+              {done ? "Partir otra vez" : running ? "Cobrando…" : "Partir la hora"}
+            </button>
+            <p className="text-sm font-bold text-tinta-suave" aria-live="polite">
+              {paid === 0 ? "Nadie ha pagado su parte." : done ? "3 de 3. Reta completa." : `${paid} de 3 ya pagaron.`}
+            </p>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2" aria-hidden>
+            {FRIENDS.map((friend, index) => (
+              <div
+                key={friend.name}
+                className={`rounded-2xl px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "bg-cancha text-white" : "bg-crema text-tinta-suave"}`}
+              >
+                {paid > index ? "Ya pagó" : "Por cobrar"}
+                <span className="mt-1 block font-display text-lg">{friend.amount}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="relative mx-auto mt-6 max-w-3xl">
+        {FRIENDS.map((friend, index) => (
+          <p key={friend.name} className={`pay-chip ${paid > index ? "is-paid" : ""}`} style={{ left: friend.left }}>
+            <span aria-hidden>{paid > index ? "✓" : "·"}</span>
+            {friend.name} {friend.amount}
+            <span className="font-bold">{paid > index ? "Ya pagó" : "Espera el aviso"}</span>
+          </p>
+        ))}
+        <CastLoop
+          webp="/landing/jugadores.webp"
+          png="/landing/jugadores.png"
+          width={640}
+          height={540}
+          alt="Ana, Luis y Sofi miran su celular, de espaldas, mientras les llega el cobro."
+          className="w-full"
+        />
+      </div>
+      {done ? (
+        <p className="mx-auto mt-4 max-w-xl rounded-2xl bg-cancha-deep px-4 py-3 text-center font-semibold text-crema">
+          Reta completa. Vale le transfiere los $1,000 que faltan al dueño, con la referencia «Halcones».
+        </p>
+      ) : null}
+    </section>
+  );
+}
