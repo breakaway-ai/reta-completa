@@ -81,8 +81,8 @@ export function SplitDemo() {
             El capi parte la cancha. El equipo se anota.
           </h2>
           <p className="mt-3 max-w-[52ch] text-tinta-suave">
-            Cancha Norte, jueves 9 pm, $1,200. Beto ya dejó $200 de apartado directo al dueño: la hora queda tomada.
-            Lo que falta se parte en tres y cada aviso llega por CoDi a la app del banco.
+            La hora cuesta $1,200. Beto deja $200 de apartado, directo a la cancha. Ana, Luis y Sofi pagan su parte.
+            Al cerrar, Beto le paga a la cancha los $1,000 que faltan.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-primary" onClick={() => play(false)} disabled={running}>

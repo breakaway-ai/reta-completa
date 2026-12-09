@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Emoji } from "@/components/emoji";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/current";
 import { Countdown, LiveRefresh } from "@/components/live";
@@ -52,13 +53,16 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
         {bundle.players.map((player) => {
           const share = payments.find((payment) => payment.playerId === player.id && payment.kind === "share");
           return (
-            <li key={player.id} className="card flex items-center justify-between gap-3 px-4 py-3">
-              <span>
-                <span className="block font-bold">{player.name}</span>
-                <span className="text-sm text-tinta-suave">{formatPhone(player.phone10)}</span>
+            <li key={player.id} className="tile flex items-center justify-between gap-3 px-4 py-3">
+              <span className="flex items-center gap-2">
+                <Emoji name={share?.status === "paid" || share?.status === "covered" ? "check" : "hourglass"} alt="" size={32} />
+                <span>
+                  <span className="block font-bold">{player.name}</span>
+                  <span className="text-sm text-tinta">{formatPhone(player.phone10)}</span>
+                </span>
               </span>
               <span className="text-right">
-                <span className="badge bg-menta text-cancha-deep">{share ? PAY[share.status] : "Sin cobro"}</span>
+                <span className="text-sm font-extrabold text-cancha">{share ? PAY[share.status] : "Sin cobro"}</span>
                 {share ? <span className="mt-1 block text-sm font-bold">{formatMXN(share.amountCents)}</span> : null}
                 {share && share.status !== "covered" ? (
                   <Link className="text-sm font-bold text-cancha" href={`/pagar/${share.id}`}>

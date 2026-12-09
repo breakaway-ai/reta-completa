@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Emoji } from "@/components/emoji";
 import { LandingMotion } from "./_landing/animations";
 import { MOTION_BOOT } from "./_landing/boot";
 import { CastLoop } from "./_landing/cast";
@@ -7,7 +8,7 @@ import { LandingHeader } from "./_landing/header";
 
 export const metadata = {
   title: "Reta Completa — la cancha se aparta cuando el equipo paga",
-  description: "El capi parte la hora. Cada quien paga su parte desde el banco y la cancha se confirma sola.",
+  description: "Arma un partido de pádel o fútbol y parte el pago de la cancha. Nadie persigue a sus amigos.",
 };
 
 export default function Landing() {
@@ -31,14 +32,13 @@ export default function Landing() {
           <div className="relative mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-6xl flex-col px-4 pt-10 sm:px-6">
             <div className="mx-auto max-w-3xl text-center">
               <p data-hero className="text-sm font-extrabold tracking-wide text-crema uppercase">
-                Fútbol, pádel, tenis, básquet
+                Pádel y fútbol con tus amigos
               </p>
               <h1 data-hero className="font-display text-hero mt-3 font-semibold tracking-tight">
                 La cancha se aparta cuando el equipo paga.
               </h1>
               <p data-hero className="mx-auto mt-4 max-w-[42ch] text-lg text-crema/85">
-                Beto, el capi, deja el apartado. Cada jugador pone su parte desde el banco. Si se junta el equipo, la hora
-                queda. Si no, se libera.
+                Reta Completa arma el partido y parte el pago. Quien reserva ya no paga todo ni persigue a cada amigo.
               </p>
               <div data-hero className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <a href="#partir" className="btn btn-sol btn-on-pitch btn-lg">
@@ -83,30 +83,67 @@ export default function Landing() {
           <SplitDemo />
 
           <section data-reveal className="border-y border-line py-8">
-            <p className="font-display text-3xl leading-tight font-semibold text-cancha-deep sm:text-4xl">
-              Hoy la reta vive en el chat y se cae a las ocho. Aquí la hora no existe hasta que el dinero está.
+            <h2 className="font-display text-3xl font-semibold text-cancha-deep sm:text-4xl">Qué es</h2>
+            <p className="mt-3 max-w-[58ch] text-lg text-tinta">
+              Una app para organizar una reta de pádel o fútbol con tus amigos y partir el pago de la cancha.
             </p>
-            <p className="mt-3 max-w-[58ch] text-tinta-suave">
-              Quien arma la reta anota el nombre y el celular de cada quien. Si entras con tu correo, ves esa reta en tu cuenta.
+            <h2 className="mt-8 font-display text-3xl font-semibold text-cancha-deep sm:text-4xl">El problema</h2>
+            <p className="mt-3 max-w-[58ch] text-lg text-tinta">
+              Quien reserva termina pagando todo. Luego persigue a cada amigo: transferencias, recordatorios y confusión de quién ya pagó.
             </p>
           </section>
 
-          <section data-reveal aria-labelledby="dinero">
-            <h2 id="dinero" className="font-display text-section font-semibold text-cancha-deep">
-              El dinero no se queda aquí
+          <section data-reveal aria-labelledby="como">
+            <h2 id="como" className="font-display text-section font-semibold text-cancha-deep">
+              Cómo funciona
             </h2>
             <ol className="mt-6 divide-y divide-line border-y border-line">
-              {[
-                ["1", "El apartado entra a la cuenta del dueño. Con eso la cancha queda tomada una hora."],
-                ["2", "Las partes le llegan al capi. Al cerrar, él hace un solo pago con el nombre del equipo."],
-                ["3", "Si el dueño prefiere, cada parte también le entra directo. Si la hora se vence, el apartado se queda como pena y lo ya pagado queda para reembolso."],
-              ].map(([n, text]) => (
-                <li key={n} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-3 py-4">
-                  <span className="font-display text-2xl text-cancha">{n}</span>
-                  <p className="text-lg leading-snug">{text}</p>
+              {(
+                [
+                  ["memo", "Crea tu cuenta con tu correo."],
+                  ["stadium", "Elige cancha y horario. El precio ya viene en la cancha."],
+                  ["people", "Anota a tus amigos."],
+                  ["coin", "Pagas el apartado. Va directo a la cancha y sostiene la hora."],
+                  ["phone", "A cada amigo le llega un cobro CoDi en su celular y te paga su parte."],
+                  ["bank", "Cuando todos pagaron, tú le pagas a la cancha lo que falta."],
+                ] as const
+              ).map(([icon, text], index) => (
+                <li key={text} className="grid grid-cols-[auto_1fr] items-center gap-3 py-4">
+                  <span className="flex size-12 items-center justify-center">
+                    <Emoji name={icon} alt="" size={40} />
+                  </span>
+                  <p className="text-lg leading-snug">
+                    <span className="font-display text-cancha">{index + 1}. </span>
+                    {text}
+                  </p>
                 </li>
               ))}
             </ol>
+            <p className="mt-4 max-w-[58ch] text-tinta">
+              Quien crea la reta y paga el apartado es el capitán solo de esa reta. La siguiente la puede armar otra persona.
+            </p>
+          </section>
+
+          <section data-reveal aria-labelledby="resuelve">
+            <h2 id="resuelve" className="font-display text-section font-semibold text-cancha-deep">
+              Qué resuelve
+            </h2>
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ["check", "Nadie persigue los pagos."],
+                  ["people", "Todos ven quién ya pagó."],
+                  ["coin", "La cancha recibe su apartado."],
+                  ["handshake", "El dinero va directo entre ustedes."],
+                ] as const
+              ).map(([icon, text]) => (
+                <li key={text} className="flex items-center gap-3 rounded-3xl border border-line px-4 py-3">
+                  <Emoji name={icon} alt="" size={40} />
+                  <p className="text-lg font-semibold text-tinta">{text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-tinta-suave">En el demo los pagos se simulan y las canchas ya vienen cargadas.</p>
           </section>
 
           <section aria-label="En la cancha" className="flex gap-4 overflow-x-auto pb-2">

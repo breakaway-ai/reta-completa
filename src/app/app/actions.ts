@@ -5,6 +5,7 @@ import { requireRole, requireUser } from "@/lib/auth/current";
 import { cdmxInputToIso } from "@/lib/domain/concept";
 import { pesosInputToCents } from "@/lib/domain/money";
 import { paymentMode, peyMode } from "@/lib/env";
+import { normalizeClabe } from "@/lib/domain/clabe";
 import { toPhone10 } from "@/lib/domain/phone";
 import {
   AppError,
@@ -50,13 +51,43 @@ export async function createRetaAction(_prev: FormState, form: FormData): Promis
       teamName: String(form.get("teamName") ?? ""),
       players: parseRoster(names, phones, emails),
       paymentMode: "captain",
-      captainClabe: String(form.get("clabe") ?? ""),
+      captainClabe: String(form.get("clabe") ?? "").trim() || captain.clabe || "",
     });
     redirect(`/app/retas/${id}/deposito`);
   } catch (error) {
     if (typeof error === "object" && error && "digest" in error) throw error;
     return fail(error);
   }
+}
+
+export async function updateProfileAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = String(form.get("name") ?? "").trim();
+  if (name.length < 2) return { error: "¿Cómo te llamas?" };
+  const phoneRaw = String(form.get("phone") ?? "").trim();
+  const phone = phoneRaw ? toPhone10(phoneRaw) : user.phone10;
+  if (phoneRaw && !phone) return { error: "El celular tiene que ser de 10 dígitos." };
+  const clabeRaw = String(form.get("clabe") ?? "").trim();
+  let clabe = user.clabe;
+  if (clabeRaw) {
+    const normalized = normalizeClabe(clabeRaw);
+    if (!normalized) return { error: "Revisa la CLABE: 18 dígitos y el verificador." };
+    clabe = normalized;
+  }
+  try {
+    const { withData } = await import("@/lib/data/store");
+    await withData((data) => {
+      const row = data.users.find((item) => item.id === user.id);
+      if (!row) throw new AppError("No encontramos tu cuenta.");
+      row.name = name;
+      row.phone10 = phone;
+      row.clabe = clabe;
+    });
+  } catch (error) {
+    if (typeof error === "object" && error && "digest" in error) throw error;
+    return fail(error);
+  }
+  redirect("/app/ajustes");
 }
 
 export async function savePhoneAction(form: FormData) {

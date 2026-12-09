@@ -85,6 +85,20 @@
 .btn-on-dark:hover { background: color-mix(in srgb, var(--color-papel) 12%, transparent); }
 .btn-lg { min-height: 3.25rem; padding-inline: 1.4rem; font-size: 1.05rem; }
 .btn:disabled { opacity: 0.55; }
+.btn-pop { box-shadow: 0 5px 0 #0e2a86; }
+.btn-pop:active { transform: translateY(3px); box-shadow: 0 2px 0 #0e2a86; }
+.btn-pop-line { box-shadow: 0 5px 0 #1e4fd8; }
+.btn-pop-line:active { transform: translateY(3px); box-shadow: 0 2px 0 #1e4fd8; }
+.tile {
+  border-radius: 1.75rem;
+  border: 2px solid #e6e6e6;
+  background: #fff;
+  box-shadow: 0 4px 0 #e6e6e6;
+}
+.tile:active { transform: translateY(2px); box-shadow: 0 2px 0 #e6e6e6; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-pop:active, .btn-pop-line:active, .tile:active { transform: none; }
+}
 
 .card {
   border: 1px solid var(--color-line);

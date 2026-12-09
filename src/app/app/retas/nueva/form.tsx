@@ -2,6 +2,8 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { createRetaAction, type FormState } from "@/app/app/actions";
+import { Emoji } from "@/components/emoji";
+import { clabeLast4 } from "@/lib/domain/clabe";
 import { formatMXN } from "@/lib/domain/money";
 import { SPORT_LABEL, type Court } from "@/lib/domain/model";
 import { upcomingSlots, type TimeSlot } from "@/lib/domain/slots";
@@ -9,11 +11,11 @@ import type { Reservation } from "@/lib/domain/model";
 
 const empty: FormState = {};
 
-function sportIcon(sport: Court["sport"]) {
-  if (sport === "futbol") return "⚽";
-  if (sport === "tenis") return "🎾";
-  if (sport === "basquet") return "🏀";
-  return "🏓";
+function sportEmoji(sport: Court["sport"]) {
+  if (sport === "futbol") return "soccer";
+  if (sport === "tenis") return "tennis";
+  if (sport === "basquet") return "basketball";
+  return "ping-pong";
 }
 
 export function CreateRetaForm({
@@ -49,11 +51,18 @@ export function CreateRetaForm({
 
   return (
     <form action={action} className="mt-4 flex flex-col gap-5 pb-6">
-      <div className="flex gap-2" aria-hidden>
-        {[1, 2, 3].map((item) => (
-          <span key={item} className={`h-2 flex-1 rounded-full ${step >= item ? "bg-cancha" : "bg-line"}`} />
+      <ol className="flex items-center gap-2" aria-label="Pasos">
+        {[
+          ["stadium", "Cancha"],
+          ["alarm", "Hora"],
+          ["people", "Banda"],
+        ].map(([icon, label], index) => (
+          <li key={label} className={`flex flex-1 flex-col items-center gap-1 rounded-full py-2 ${step === index + 1 ? "bg-cancha text-papel" : "bg-arcilla-soft text-tinta"}`}>
+            <Emoji name={icon} alt="" size={28} />
+            <span className="text-xs font-extrabold">{label}</span>
+          </li>
         ))}
-      </div>
+      </ol>
 
       {step === 1 ? (
         <section className="flex flex-col gap-3">
@@ -63,16 +72,14 @@ export function CreateRetaForm({
               <button
                 key={item.id}
                 type="button"
-                className="card flex min-h-20 items-center gap-3 p-4 text-left"
+                className="tile flex min-h-24 items-center gap-3 p-4 text-left"
                 onClick={() => {
                   setCourtId(item.id);
                   setSlot(null);
                   setStep(2);
                 }}
               >
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-cancha text-2xl text-papel" aria-hidden>
-                  {sportIcon(item.sport)}
-                </span>
+                <Emoji name={sportEmoji(item.sport)} alt="" size={56} />
                 <span className="min-w-0">
                   <span className="text-xs font-extrabold tracking-wide text-cancha uppercase">{SPORT_LABEL[item.sport]}</span>
                   <span className="block font-display text-2xl font-semibold text-tinta">{item.name}</span>
@@ -103,7 +110,7 @@ export function CreateRetaForm({
                   <button
                     key={item.startsAt}
                     type="button"
-                    className="btn btn-sol min-h-12"
+                    className="btn btn-sol btn-pop-line min-h-12"
                     onClick={() => {
                       setSlot(item);
                       setStep(3);
@@ -124,8 +131,9 @@ export function CreateRetaForm({
             ← Otro horario
           </button>
           <h2 className="font-display text-3xl font-semibold text-tinta">¿Quién va?</h2>
-          <p className="text-tinta">
-            {court.name} · {slot.label}. La hora cuesta {formatMXN(court.hourlyPriceCents)}. Cada quien ve su parte, no un total que tú inventes.
+          <p className="flex items-center gap-2 font-bold text-tinta">
+            <Emoji name={sportEmoji(court.sport)} alt="" size={32} />
+            {court.name} · {formatMXN(court.hourlyPriceCents)}
           </p>
           <input type="hidden" name="courtId" value={court.id} />
           <input type="hidden" name="startsAt" value={toLocalInput(slot.startsAt)} />
@@ -139,10 +147,17 @@ export function CreateRetaForm({
               <input className="field mt-1 font-normal" name="captainPhone" required inputMode="numeric" autoComplete="tel" placeholder="5512345678" />
             </label>
           )}
-          <label className="text-sm font-bold text-tinta">
-            Tu CLABE, ahí caen las partes
-            <input className="field mt-1 font-normal" name="clabe" required inputMode="numeric" defaultValue={clabe ?? ""} autoComplete="off" />
-          </label>
+          {clabe ? (
+            <p className="tile flex items-center gap-3 p-4 font-bold text-tinta">
+              <Emoji name="bank" alt="" size={32} />
+              CLABE ···{clabeLast4(clabe)}
+            </p>
+          ) : (
+            <label className="text-sm font-bold text-tinta">
+              <span className="mb-1 flex items-center gap-2"><Emoji name="bank" alt="" size={28} /> Tu CLABE</span>
+              <input className="field font-normal" name="clabe" required inputMode="numeric" autoComplete="off" placeholder="18 dígitos" />
+            </label>
+          )}
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-display text-2xl font-semibold text-tinta">La banda</h3>
             <div className="flex items-center gap-2">
@@ -152,14 +167,14 @@ export function CreateRetaForm({
             </div>
           </div>
           {rows.map((index) => (
-            <div key={index} className="card flex flex-col gap-2 p-3">
+            <div key={index} className="tile flex flex-col gap-2 p-3">
               <input className="field" name="playerName" required placeholder={`Nombre ${index + 1}`} autoComplete="name" />
               <input className="field" name="playerPhone" required inputMode="numeric" placeholder="Celular de 10 dígitos" autoComplete="tel" />
               <input className="field" name="playerEmail" type="email" placeholder="Correo, si ya tiene cuenta (opcional)" autoComplete="email" />
             </div>
           ))}
           {state.error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 font-semibold text-tinta">{state.error}</p> : null}
-          <button className="btn btn-primary btn-lg w-full" disabled={pending}>
+          <button className="btn btn-primary btn-pop btn-lg w-full" disabled={pending}>
             {pending ? "Apartando…" : `Apartar con ${formatMXN(court.depositCents ?? 0)}`}
           </button>
         </section>

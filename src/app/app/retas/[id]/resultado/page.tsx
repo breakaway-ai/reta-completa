@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Emoji } from "@/components/emoji";
 import { notFound } from "next/navigation";
 import { payoutAction } from "@/app/app/actions";
 import { requireUser } from "@/lib/auth/current";
@@ -29,15 +30,16 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
           </p>
           <form action={payoutAction} className="mt-4">
             <input type="hidden" name="reservationId" value={id} />
-            <button className="btn btn-primary btn-lg w-full">Ya le pagué</button>
+            <button className="btn btn-primary btn-pop btn-lg w-full">Ya le pagué</button>
           </form>
         </section>
       ) : null}
-      {reservation.status === "confirmed" && payout?.status === "paid" ? (
-        <p className="card p-5 font-semibold">Listo. El dueño ya tiene lo suyo. Reta completa.</p>
-      ) : null}
-      {reservation.status === "confirmed" && payout?.status === "not_required" ? (
-        <p className="card p-5">Todo le cayó al dueño. No le debes nada más.</p>
+      {reservation.status === "confirmed" && (payout?.status === "paid" || payout?.status === "not_required") ? (
+        <section className="tile flex flex-col items-center gap-2 px-5 py-8 text-center">
+          <Emoji name="party" alt="" size={96} />
+          <h2 className="font-display text-4xl font-semibold text-tinta">¡Reta completa!</h2>
+          <p className="font-bold text-tinta">{payout?.status === "paid" ? "El dueño ya tiene lo suyo." : "Todo quedó pagado."}</p>
+        </section>
       ) : null}
       {reservation.status === "failed" ? (
         <section className="card p-5">
