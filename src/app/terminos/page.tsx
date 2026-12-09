@@ -29,8 +29,8 @@ export default function TerminosPage() {
       </p>
       <h2 className="font-display text-2xl font-semibold text-cancha-deep">Cuentas</h2>
       <p>
-        El capitán y el dueño entran con correo o celular. Quien solo paga su parte no necesita cuenta. Eres responsable
-        de los nombres y celulares que registras en tu equipo.
+        La cuenta se crea con nombre, correo y contraseña. El celular se pide al apartar o al pagar, para el cobro. Eres responsable
+        de los nombres y celulares que anotas en tu equipo.
       </p>
       <p className="text-sm text-tinta-suave">Última actualización: 9 de diciembre de 2026.</p>
     </LegalPage>

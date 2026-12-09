@@ -57,13 +57,12 @@ pey sí permite destino por cobro (`bankAccountId` en `/codi/pn` y `/codi/qr`). 
 
 ## Cuentas y roles
 
-Cualquiera se registra con correo o celular de 10 dígitos, y elige **capitán** o **dueño de cancha**.
+La cuenta es una sola: nombre, correo y contraseña. No hay rol de capitán ni de dueño. Quien arma una reta y paga el apartado es el capitán de esa reta. Quien fue anotado con su correo o su celular la ve en «Retas donde juego».
 
-- El capitán ve y arma sus equipos y retas.
-- El dueño registra canchas y ve apartados, partes, el pago final y las penas.
-- Quien solo va a jugar no entra a la app: paga el link.
+- El celular se pide la primera vez que apartas o pagas.
+- Las canchas vienen cargadas. Registrar una cancha propia es un contacto, no una cuenta distinta.
 
-Con `DATA_MODE=supabase` la sesión es Supabase Auth. Las políticas RLS están en `supabase/migrations/0001_init.sql`: cada rol lee lo suyo, el navegador no puede marcar un pago, y los webhooks escriben con la service role. Aplica `0001_init.sql` hasta `0005_session_flow.sql` en el SQL editor. `0002` quita el `EXECUTE` que Supabase deja por defecto en las funciones `SECURITY DEFINER` de pagos para que el navegador no pueda llamarlas por `/rest/v1/rpc`. El alta no usa la service role: `signup_account` (anon) confirma el correo o el celular y luego el formulario entra con la contraseña. No hace falta desactivar la confirmación de correo ni un proveedor de SMS. El callback es `{APP_URL}/auth/callback`.
+Con `DATA_MODE=supabase` la sesión es Supabase Auth. Las políticas RLS están en `supabase/migrations/0001_init.sql`: cada rol lee lo suyo, el navegador no puede marcar un pago, y los webhooks escriben con la service role. Aplica `0001_init.sql` hasta `0005_session_flow.sql` en el SQL editor. `0002` quita el `EXECUTE` que Supabase deja por defecto en las funciones `SECURITY DEFINER` de pagos para que el navegador no pueda llamarlas por `/rest/v1/rpc`. El alta no usa la service role: `signup_account` (anon) confirma el correo y luego el formulario entra con la contraseña. No hace falta desactivar la confirmación de correo ni un proveedor de SMS. El callback es `{APP_URL}/auth/callback`.
 
 ## Variables
 

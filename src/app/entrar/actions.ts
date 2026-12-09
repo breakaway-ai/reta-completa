@@ -2,13 +2,12 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { authEmailForLogin, signupFailure } from "@/lib/auth/account";
+import { signupFailure } from "@/lib/auth/account";
 import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/auth/current";
 import { withData } from "@/lib/data/store";
 import { dataMode } from "@/lib/env";
-import { toPhone10 } from "@/lib/domain/phone";
 
 export type AuthState = { error?: string; notice?: string; next?: string };
 
@@ -27,24 +26,21 @@ async function setMockSession(userId: string) {
 }
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
-  const login = String(form.get("login") ?? "").trim();
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
-  if (!login || password.length < 6) return { error: "Revisa el correo o celular y la contraseña." };
-  const phone = toPhone10(login);
+  const digits = email.replace(/\D/g, "");
+  if (digits.length >= 10 && !email.includes("@")) return { error: "Entras con tu correo, no con el celular." };
+  if (!email.includes("@") || password.length < 6) return { error: "Revisa el correo y la contraseña." };
   if (dataMode() === "mock") {
-    const user = await withData((data) =>
-      data.users.find((item) => item.email?.toLowerCase() === login.toLowerCase() || (phone && item.phone10 === phone)) ?? null,
-    );
+    const user = await withData((data) => data.users.find((item) => item.email?.toLowerCase() === email) ?? null);
     if (!user?.passwordHash || !user.passwordSalt || !verifyPassword(password, user.passwordSalt, user.passwordHash)) {
       return { error: "Esa cuenta no coincide." };
     }
     await setMockSession(user.id);
     return { next: home() };
   }
-  const authEmail = authEmailForLogin(login, phone);
-  if (!authEmail) return { error: "Escribe un correo. Si tu cuenta es de celular, usa los 10 dígitos." };
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) return { error: "No pudimos entrar. Revisa el correo y la contraseña." };
   return { next: home() };
 }

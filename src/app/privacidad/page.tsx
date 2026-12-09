@@ -12,7 +12,7 @@ export default function PrivacidadPage() {
       </p>
       <h2 className="font-display text-2xl font-semibold text-cancha-deep">Qué datos guardamos</h2>
       <ul className="list-disc space-y-1 pl-5">
-        <li>De quien crea cuenta: nombre, correo o celular, rol (capitán o dueño) y, si la da, su CLABE.</li>
+        <li>De quien crea cuenta: nombre, correo y, cuando aparta o paga, su celular de 10 dígitos y, si la da, su CLABE.</li>
         <li>De quien juega y no crea cuenta: nombre y celular de 10 dígitos, para enviarle el cobro.</li>
         <li>La reta: cancha, horario, costo, apartado y el estado de cada parte.</li>
         <li>La CLABE de quien pagó, solo para armar un reembolso manual si la hora no se junta. No hay forma automática de devolver.</li>

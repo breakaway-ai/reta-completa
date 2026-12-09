@@ -44,8 +44,8 @@ export default function Landing() {
                 <a href="#partir" className="btn btn-sol btn-on-pitch btn-lg">
                   Ver cómo se parte
                 </a>
-                <Link href="/entrar?alta=1&rol=owner" className="btn btn-lg border border-papel/30 text-crema">
-                  Soy dueño de cancha
+                <Link href="/entrar?alta=1" className="btn btn-lg border border-papel/30 text-crema">
+                  Crear cuenta
                 </Link>
               </div>
             </div>
@@ -87,8 +87,7 @@ export default function Landing() {
               Hoy la reta vive en el chat y se cae a las ocho. Aquí la hora no existe hasta que el dinero está.
             </p>
             <p className="mt-3 max-w-[58ch] text-tinta-suave">
-              El capi apunta el costo, el apartado, la hora y el nombre y celular de cada quien. Quien juega no crea
-              cuenta: le llega el cobro y, si no aparece, paga con un código.
+              Quien arma la reta anota el nombre y el celular de cada quien. Si entras con tu correo, ves esa reta en tu cuenta.
             </p>
           </section>
 
@@ -144,11 +143,11 @@ export default function Landing() {
           <section className="flex flex-col items-start gap-4 pb-8">
             <h2 className="font-display text-section font-semibold text-cancha-deep">¿Juegan hoy?</h2>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/entrar?alta=1&rol=captain" className="btn btn-primary btn-lg">
+              <Link href="/entrar?alta=1" className="btn btn-primary btn-lg">
                 Armar una reta
               </Link>
-              <Link href="/entrar?alta=1&rol=owner" className="btn btn-sol btn-lg">
-                Registrar mi cancha
+              <Link href="/contacto" className="btn btn-sol btn-lg">
+                ¿Tienes una cancha?
               </Link>
             </div>
           </section>

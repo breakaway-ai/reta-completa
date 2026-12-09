@@ -62,15 +62,22 @@ export function AuthForm({ alta, mock }: { alta: boolean; mock: boolean }) {
         </label>
       ) : null}
       <label className="flex flex-col gap-1 text-sm font-bold">
-        {alta ? "Correo" : "Correo o celular"}
+        Correo
         <input
           className="field font-normal"
-          name={alta ? "email" : "login"}
+          name="email"
           required
-          type={alta ? "email" : "text"}
-          placeholder={alta ? "beto@correo.com" : "tu correo o 10 dígitos"}
-          autoComplete="username"
-          inputMode={alta ? "email" : "text"}
+          type="email"
+          inputMode="email"
+          placeholder={alta ? "beto@correo.com" : "tu correo"}
+          autoComplete="email"
+          onInput={(event) => {
+            const value = event.currentTarget.value.trim();
+            const digits = value.replace(/\D/g, "");
+            event.currentTarget.setCustomValidity(
+              !alta && digits.length >= 10 && !value.includes("@") ? "Entras con tu correo, no con el celular." : "",
+            );
+          }}
         />
       </label>
       <PasswordField alta={alta} />
