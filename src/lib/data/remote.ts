@@ -685,6 +685,18 @@ export async function saveSentCharge(secret: string, row: Record<string, unknown
   }
 }
 
+export async function markBankAccountActive(secret: string, bankAccountId: string): Promise<void> {
+  const { error } = await anonDb().rpc("mark_bank_account_active", {
+    p_secret: secret,
+    p_bank_account_id: bankAccountId,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+}
+
 export async function insertFlowNotices(secret: string, rows: unknown[]): Promise<void> {
   if (rows.length === 0) return;
   const { error } = await anonDb().rpc("insert_flow_notices", { p_secret: secret, p_rows: rows });

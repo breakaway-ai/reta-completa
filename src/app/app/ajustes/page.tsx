@@ -3,11 +3,13 @@ import { signOut } from "@/app/entrar/actions";
 import { requireUser } from "@/lib/auth/current";
 import { clabeLast4 } from "@/lib/domain/clabe";
 import { snapshot } from "@/lib/service/read";
+import { refreshClabeStatus } from "@/lib/service/flow";
 import { Emoji } from "@/components/emoji";
 import { SettingsForm } from "./form";
 
 export default async function SettingsPage() {
   const user = await requireUser();
+  const clabe = await refreshClabeStatus(user);
   const data = await snapshot();
   const played = data.reservations.filter((reta) => {
     const past = reta.endsAt < new Date().toISOString() || reta.status === "failed" || reta.status === "cancelled" || reta.status === "confirmed";
@@ -27,7 +29,14 @@ export default async function SettingsPage() {
           </p>
         </div>
       </div>
-      <SettingsForm name={user.name} email={user.email} phone={user.phone10} clabeMask={user.clabe ? `···${clabeLast4(user.clabe)}` : null} />
+      <SettingsForm
+        name={user.name}
+        email={user.email}
+        phone={user.phone10}
+        clabeMask={user.clabe ? `···${clabeLast4(user.clabe)}` : null}
+        clabeView={clabe.view}
+        clabeDetail={clabe.detail}
+      />
       <form action={signOut}>
         <button className="btn btn-sol btn-pop-line w-full">Cerrar sesión</button>
       </form>

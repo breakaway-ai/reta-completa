@@ -2,11 +2,12 @@ import { accountCanReceive, chargeAmountCents, claimWindowSeconds, dataMode, dem
 import { applyToState, ensureAnnouncements, expireDue } from "@/lib/domain/apply";
 import { addSeconds, buildConcept, buildNumRef } from "@/lib/domain/concept";
 import { normalizeClabe } from "@/lib/domain/clabe";
-import type { Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
+import type { CodiStatus, Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
 import { releaseIfConflict, slotTaken } from "@/lib/domain/slot";
 import { splitShares } from "@/lib/domain/share";
 import { toPhone10 } from "@/lib/domain/phone";
-import { CHARGE_TTL_SECONDS, createPush, createQr, getTransaction, PeyError, registerBankAccount } from "@/lib/pey/client";
+import { clabeView, mapCodiStatus, needsClabeRegistration, readBankAccountUpdate, type ClabeView } from "@/lib/pey/account";
+import { CHARGE_TTL_SECONDS, createPush, createQr, getBankAccount, getTransaction, PeyError, registerBankAccount } from "@/lib/pey/client";
 import { eventForPaid, findPaidCharge, openCharges } from "@/lib/pey/reconcile";
 import { renderQr } from "@/lib/pey/qr-image";
 import { verifyPeyWebhook } from "@/lib/pey/webhook";
@@ -63,6 +64,64 @@ async function attachCharge(payment: Payment, phone10: string | null, qrNumRef: 
   payment.chargeExpiresAt = addSeconds(now, CHARGE_TTL_SECONDS);
 }
 
+/** Registers the person's own CLABE. Charges still use the demo account when that env is set. */
+export async function registerPersonClabe(input: { userId: string; name: string; clabe: string }): Promise<{ id: string; codiStatus: CodiStatus }> {
+  if (peyMode() === "mock") return { id: `mock_ba_${input.userId}`, codiStatus: "active" };
+  try {
+    const account = await registerBankAccount({
+      alias: (input.name.trim() || "Capitán").slice(0, 40),
+      name: (input.name.trim() || "Capitán").slice(0, 80),
+      clabe: input.clabe,
+    });
+    return { id: account.id, codiStatus: mapCodiStatus(account.codiStatus) };
+  } catch (error) {
+    if (error instanceof PeyError) throw new AppError("El banco no aceptó esa CLABE. Revisa los 18 dígitos.");
+    throw new AppError("No se pudo registrar la CLABE. Intenta otra vez.");
+  }
+}
+
+export async function saveCaptainClabe(userId: string, clabe: string, name: string, previous: { clabe: string | null; peyBankAccountId: string | null; codiStatus: CodiStatus }): Promise<{ id: string; codiStatus: CodiStatus }> {
+  if (!needsClabeRegistration({ previousClabe: previous.clabe, nextClabe: clabe, peyBankAccountId: previous.peyBankAccountId })) {
+    return { id: previous.peyBankAccountId ?? "", codiStatus: previous.codiStatus };
+  }
+  const account = await registerPersonClabe({ userId, name, clabe });
+  await withData((data) => {
+    const row = data.users.find((user) => user.id === userId);
+    if (!row) throw new AppError("No encontramos tu cuenta.");
+    row.clabe = clabe;
+    row.peyBankAccountId = account.id;
+    row.codiStatus = account.codiStatus;
+  });
+  return account;
+}
+
+const CLABE_ERROR = "El banco no pudo activar esta CLABE. Prueba con otra.";
+
+export async function refreshClabeStatus(user: User): Promise<{ view: ClabeView; detail: string | null }> {
+  if (!user.clabe) return { view: "none", detail: null };
+  if (peyMode() === "mock") return { view: "active", detail: null };
+  let status = user.codiStatus;
+  if (user.peyBankAccountId && status !== "active") {
+    try {
+      const account = await getBankAccount(user.peyBankAccountId);
+      const next = mapCodiStatus(account.codiStatus);
+      if (next !== status) {
+        await withData((data) => {
+          const row = data.users.find((item) => item.id === user.id);
+          if (row) row.codiStatus = next;
+        });
+        status = next;
+      }
+    } catch (error) {
+      console.error("[pey] no se pudo consultar la CLABE", error);
+    }
+  }
+  return {
+    view: clabeView({ clabe: user.clabe, codiStatus: status, mock: false }),
+    detail: status === "error" ? CLABE_ERROR : null,
+  };
+}
+
 export async function openBankAccount(input: { alias: string; name: string; clabe: string; existingId: string | null }) {
   const demo = demoBankAccountId();
   if (demo) return { id: demo, codiStatus: "active" as const };
@@ -96,6 +155,18 @@ export async function createReta(input: CreateRetaInput): Promise<string> {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   let depositId = "";
+  let savedStatus = input.captain.codiStatus;
+  if (clabe && needsClabeRegistration({ previousClabe: input.captain.clabe, nextClabe: clabe, peyBankAccountId: input.captain.peyBankAccountId })) {
+    const account = await saveCaptainClabe(input.captain.id, clabe, input.captain.name, input.captain);
+    savedStatus = account.codiStatus;
+  }
+  if (input.paymentMode === "captain" && peyMode() === "live" && !accountCanReceive(savedStatus)) {
+    throw new AppError(
+      savedStatus === "error"
+        ? "Tu CLABE no pasó la revisión del banco. Cámbiala en Perfil."
+        : "Tu cuenta todavía no puede recibir las partes. Puede tardar unos días en activarse.",
+    );
+  }
   await withData((data) => {
     const court = data.courts.find((item) => item.id === input.courtId && item.active);
     if (!court) throw new AppError("Esa cancha no está disponible.");
@@ -109,16 +180,7 @@ export async function createReta(input: CreateRetaInput): Promise<string> {
     const captain = data.users.find((user) => user.id === input.captain.id);
     if (!captain) throw new AppError("No encontramos tu cuenta.");
     if (input.captain.phone10) captain.phone10 = input.captain.phone10;
-    if (clabe) {
-      captain.clabe = clabe;
-      if (peyMode() === "mock") {
-        captain.peyBankAccountId = captain.peyBankAccountId ?? `mock_ba_${captain.id}`;
-        captain.codiStatus = "active";
-      }
-    }
-    if (input.paymentMode === "captain" && peyMode() === "live" && !accountCanReceive(captain.codiStatus)) {
-      throw new AppError("Tu cuenta todavía no puede recibir las partes. Puede tardar unos días en activarse.");
-    }
+    if (clabe) captain.clabe = clabe;
     const teamId = crypto.randomUUID();
     data.teams.push({ id: teamId, name: input.teamName.trim(), captainId: captain.id, createdAt: now });
     const playerIds: string[] = [];
@@ -653,6 +715,32 @@ export async function applyRawWebhook(raw: string, headers: Headers): Promise<{ 
     event = verifyPeyWebhook(raw, headers);
   } catch {
     return { status: 401, body: { error: "invalid signature" } };
+  }
+  const accountUpdate = readBankAccountUpdate(event.raw);
+  if (accountUpdate) {
+    try {
+      if (dataMode() === "supabase") {
+        const secret = reconcileSecret();
+        if (!secret) return { status: 200, body: { result: "accepted" } };
+        const remote = await import("@/lib/data/remote");
+        await remote.markBankAccountActive(secret, accountUpdate.bankAccountId);
+      } else {
+        await withData((data) => {
+          for (const user of data.users) {
+            if (user.peyBankAccountId === accountUpdate.bankAccountId) user.codiStatus = "active";
+          }
+          for (const court of data.courts) {
+            if (court.peyBankAccountId === accountUpdate.bankAccountId) court.codiStatus = "active";
+          }
+        });
+      }
+      return { status: 200, body: { result: "account_active" } };
+    } catch (error) {
+      const { secretDenied } = await import("@/lib/data/remote");
+      if (secretDenied(error)) return { status: 200, body: { result: "accepted" } };
+      console.error(`[pey] no se pudo activar la cuenta ${accountUpdate.bankAccountId}`, error);
+      return { status: 500, body: { error: "processing failed" } };
+    }
   }
   try {
     const now = new Date().toISOString();
