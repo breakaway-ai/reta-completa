@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CastLoop } from "./cast";
 
 const FRIENDS = [
-  { name: "Ana", amount: "$334", left: "18.7%", top: "27%" },
-  { name: "Luis", amount: "$333", left: "48%", top: "21%" },
-  { name: "Sofi", amount: "$333", left: "78%", top: "21%" },
+  { name: "Ana", amount: "$334", left: "18.7%", top: "23%" },
+  { name: "Luis", amount: "$333", left: "48%", top: "17%" },
+  { name: "Sofi", amount: "$333", left: "78%", top: "17%" },
 ] as const;
 
 /** El capi parte la hora. Los checks verdes caen sobre el equipo, no sobre el celular. */
