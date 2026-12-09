@@ -3,6 +3,7 @@ import { LandingMotion } from "./_landing/animations";
 import { MOTION_BOOT } from "./_landing/boot";
 import { CastLoop } from "./_landing/cast";
 import { SplitDemo } from "./_landing/demo";
+import { LandingHeader } from "./_landing/header";
 
 export const metadata = {
   title: "Reta Completa — la cancha se aparta cuando el equipo paga",
@@ -14,24 +15,9 @@ export default function Landing() {
     <main className="flex flex-1 flex-col">
       <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
       <LandingMotion>
-        <header className="sticky top-0 z-40 border-b border-papel/10 bg-cancha-deep text-crema">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-            <div className="min-w-0">
-              <p className="font-display text-xl leading-none font-semibold tracking-tight sm:text-2xl">Reta Completa</p>
-              <p className="mt-1 text-[0.7rem] font-bold tracking-wider text-papel uppercase">Jue · 21:00</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <Link href="/entrar" className="btn btn-on-dark px-3">
-                Entrar
-              </Link>
-              <Link href="/entrar?alta=1" className="btn btn-sol px-4">
-                Armar
-              </Link>
-            </div>
-          </div>
-        </header>
+        <LandingHeader />
 
-        <section className="relative overflow-hidden bg-pitch text-crema">
+        <section id="cancha" className="relative overflow-hidden bg-pitch text-crema">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 opacity-40"
