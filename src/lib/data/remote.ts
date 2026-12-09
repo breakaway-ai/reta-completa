@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { visibleAccountEmail } from "@/lib/auth/account";
-import { claimWindowSeconds, hasServiceRole, requireSupabase } from "@/lib/env";
+import { claimWindowSeconds, hasServiceRole, requireSupabase, requireSupabaseAuth } from "@/lib/env";
 import type { Applied, Attempt, Court, Data, Member, Notice, Payment, Payout, Penalty, Player, Reservation, Team, User, WebEvent } from "@/lib/domain/model";
 import type { FlowResult, IncomingPayment } from "@/lib/domain/model";
 
@@ -579,6 +579,120 @@ export async function expireMine(): Promise<string[] | null> {
   const { data, error } = await supabase.rpc("expire_my_due_claims");
   if (error) throw new Error(error.message);
   return ((data ?? []) as { reservation_id: string }[]).map((row) => row.reservation_id);
+}
+
+function anonDb(): SupabaseClient {
+  const { url, anonKey } = requireSupabaseAuth();
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export function secretDenied(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+  return code === "42501" || /no autorizado|permission denied|necesitas entrar/i.test(message);
+}
+
+function rpcArgs(event: IncomingPayment, now: string) {
+  return {
+    p_webhook_id: event.webhookId,
+    p_type: event.type,
+    p_transaction_id: event.transactionId ?? null,
+    p_qr_id: event.codiQrId ?? null,
+    p_payment_id: event.paymentId ?? null,
+    p_amount_cents: event.amountCents ?? null,
+    p_payer_clabe: event.payerClabe ?? null,
+    p_tracking_key: event.trackingKey ?? null,
+    p_date_paid: event.datePaid ?? null,
+    p_payload: event,
+    p_now: now,
+    p_claim_seconds: claimWindowSeconds(),
+  };
+}
+
+/** Webhook and reconciliation. The secret never goes to the browser. */
+export async function applyTrustedRemote(
+  event: IncomingPayment,
+  secret: string,
+  now: string,
+): Promise<{ result: FlowResult; reservationId: string | null }> {
+  const { data, error } = await anonDb().rpc("apply_trusted_codi_event", {
+    p_secret: secret,
+    ...rpcArgs(event, now),
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+  const body = (data ?? {}) as { result?: FlowResult; reservation_id?: string };
+  return { result: body.result ?? "ignored", reservationId: body.reservation_id ?? null };
+}
+
+export type ChargeContext = {
+  reservation: {
+    id: string;
+    status: string;
+    totalCents: number;
+    depositCents: number;
+    paymentMode: "captain" | "direct";
+    startsAt: string;
+    sharesIssuedAt: string | null;
+    captainId: string;
+    teamId: string;
+    courtId: string;
+  };
+  teamName: string;
+  captain: { id: string; name: string; phone10: string | null; peyBankAccountId: string | null };
+  owner: { id: string; name: string; phone10: string | null };
+  court: { id: string; name: string; clabe: string; peyBankAccountId: string | null };
+  players: { id: string; name: string; phone10: string; email: string | null }[];
+  shares: { id: string; playerId: string; status: string; amountCents: number; chargeCents: number; numRef: string; concept: string; bankAccountId: string | null; peyTransactionId: string | null; peyQrId: string | null }[];
+  payments: { id: string; playerId: string | null; kind: string; status: string; amountCents: number }[];
+};
+
+export async function chargeContext(secret: string, reservationId: string): Promise<ChargeContext> {
+  const { data, error } = await anonDb().rpc("charge_context", { p_secret: secret, p_reservation_id: reservationId });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+  return data as ChargeContext;
+}
+
+export async function insertSharePayments(secret: string, reservationId: string, rows: unknown[]): Promise<{ id: string; playerId: string; status: string }[]> {
+  const { data, error } = await anonDb().rpc("insert_share_payments", {
+    p_secret: secret,
+    p_reservation_id: reservationId,
+    p_rows: rows,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+  return (data ?? []) as { id: string; playerId: string; status: string }[];
+}
+
+export async function saveSentCharge(secret: string, row: Record<string, unknown>): Promise<void> {
+  const { error } = await anonDb().rpc("save_sent_charge", { p_secret: secret, p_row: row });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+}
+
+export async function insertFlowNotices(secret: string, rows: unknown[]): Promise<void> {
+  if (rows.length === 0) return;
+  const { error } = await anonDb().rpc("insert_flow_notices", { p_secret: secret, p_rows: rows });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
 }
 
 export async function expireRemote(now: string): Promise<string[]> {

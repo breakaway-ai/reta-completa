@@ -1,4 +1,4 @@
-import { requirePeyApiKey, peyMode } from "@/lib/env";
+import { outboundBankAccountId, requirePeyApiKey, peyMode } from "@/lib/env";
 import { centsToPesos, pesosToCents } from "@/lib/domain/money";
 
 const BASE_URL = "https://api.pey.mx";
@@ -94,6 +94,7 @@ export async function createPush(
     const transactionId = `mock_pn_${crypto.randomUUID()}`;
     return { transactionId, codiId: transactionId };
   }
+  const bankAccountId = outboundBankAccountId(params.bankAccountId);
   const res = await request<{ transactionId: string; codiId: string }>("POST", "/codi/pn", {
     amount: centsToPesos(params.amountCents),
     phoneNumber: params.phone10,
@@ -101,7 +102,7 @@ export async function createPush(
     expiration: CHARGE_TTL_SECONDS,
     numRef: params.numRef,
     metadata: params.metadata,
-    ...(params.bankAccountId ? { bankAccountId: params.bankAccountId } : {}),
+    ...(bankAccountId ? { bankAccountId } : {}),
   });
   return { transactionId: res.transactionId, codiId: res.codiId };
 }
@@ -122,6 +123,7 @@ export async function createQr(
       qrImageBase64: MOCK_QR_PNG_BASE64,
     };
   }
+  const bankAccountId = outboundBankAccountId(params.bankAccountId);
   const res = await request<{ id: string; qrString: string; qrImage?: string | null }>("POST", "/codi/qr", {
     amount: centsToPesos(params.amountCents),
     concept: params.concept,
@@ -129,20 +131,55 @@ export async function createQr(
     numRef: params.numRef,
     generateImage: true,
     metadata: params.metadata,
-    ...(params.bankAccountId ? { bankAccountId: params.bankAccountId } : {}),
+    ...(bankAccountId ? { bankAccountId } : {}),
   });
   return { qrId: res.id, qrString: res.qrString, qrImageBase64: res.qrImage ?? null };
 }
 
-export async function getTransaction(id: string): Promise<{ id: string; status: "PENDING" | "PAID"; amountCents: number }> {
+export type PeyTransaction = {
+  id: string;
+  status: "PENDING" | "PAID";
+  amountCents: number;
+  payerClabe: string | null;
+  trackingKey: string | null;
+  datePaid: string | null;
+};
+
+function mapTransaction(raw: {
+  id: string;
+  status: "PENDING" | "PAID";
+  amount: number;
+  datePaid?: number;
+  metadata?: { clabe?: unknown; trackingKey?: unknown };
+}): PeyTransaction {
+  const clabe = raw.metadata?.clabe;
+  const trackingKey = raw.metadata?.trackingKey;
+  return {
+    id: raw.id,
+    status: raw.status,
+    amountCents: pesosToCents(raw.amount),
+    payerClabe: typeof clabe === "string" ? clabe : null,
+    trackingKey: typeof trackingKey === "string" ? trackingKey : null,
+    datePaid: typeof raw.datePaid === "number" ? new Date(raw.datePaid * 1000).toISOString() : null,
+  };
+}
+
+export async function getTransaction(id: string): Promise<PeyTransaction> {
   if (peyMode() === "mock" || id.startsWith("mock_")) {
-    return { id, status: "PENDING", amountCents: 0 };
+    return { id, status: "PENDING", amountCents: 0, payerClabe: null, trackingKey: null, datePaid: null };
   }
-  const res = await request<{ id: string; status: "PENDING" | "PAID"; amount: number }>(
+  const res = await request<Parameters<typeof mapTransaction>[0]>("GET", `/transaction/${encodeURIComponent(id)}`);
+  return mapTransaction(res);
+}
+
+/** Transactions created by a CoDi QR. A QR id is not itself a transaction id. */
+export async function getQrTransactions(qrId: string): Promise<PeyTransaction[]> {
+  if (peyMode() === "mock" || qrId.startsWith("mock_")) return [];
+  const res = await request<{ items?: Parameters<typeof mapTransaction>[0][] }>(
     "GET",
-    `/transaction/${encodeURIComponent(id)}`,
+    `/transaction/codi/qr/${encodeURIComponent(qrId)}`,
   );
-  return { id: res.id, status: res.status, amountCents: pesosToCents(res.amount) };
+  return (res.items ?? []).map((item) => mapTransaction(item));
 }
 
 export type RegisteredAccount = {

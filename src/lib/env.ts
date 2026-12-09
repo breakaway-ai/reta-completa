@@ -75,6 +75,24 @@ export function chargeAmountCents(socialCents: number): number {
   return demoChargeCents() ?? socialCents;
 }
 
+/** Pey bank account that receives every live charge while the demo account is set. */
+export function demoBankAccountId(): string | null {
+  return present("PEY_DEMO_BANK_ACCOUNT_ID") ?? null;
+}
+
+/** Live charges may proceed when the court or captain account is not active yet. */
+export function accountCanReceive(codiStatus: string): boolean {
+  if (demoBankAccountId()) return true;
+  return codiStatus === "active";
+}
+
+/** Destination sent to pey. The demo account replaces any stored id. */
+export function outboundBankAccountId(stored?: string | null): string | undefined {
+  const demo = demoBankAccountId();
+  if (demo) return demo;
+  return stored && stored.length > 0 ? stored : undefined;
+}
+
 export function requirePeyApiKey(): string {
   const key = present("PEY_API_KEY");
   if (!key) throw new Error("Falta PEY_API_KEY.");
