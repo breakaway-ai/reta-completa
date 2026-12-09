@@ -14,7 +14,7 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
       </div>
       <p className="font-display text-4xl font-semibold text-cancha-deep">{formatMXN(payment.amountCents)}</p>
       {test || payment.chargeCents !== payment.amountCents ? (
-        <p className="rounded-xl bg-sol/40 px-3 py-2 text-sm font-semibold text-sol-deep">
+        <p className="rounded-xl border border-cancha bg-papel px-3 py-2 text-sm font-semibold text-cancha">
           En modo prueba el cargo que sale al banco es de {formatMXN(payment.chargeCents)}.
         </p>
       ) : null}

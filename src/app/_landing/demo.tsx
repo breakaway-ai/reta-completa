@@ -9,7 +9,7 @@ const FRIENDS = [
   { name: "Sofi", amount: "$333", left: "78%", top: "17%" },
 ] as const;
 
-/** El capi parte la hora. Los checks verdes caen sobre el equipo, no sobre el celular. */
+/** El capi parte la hora. Los checks caen sobre el equipo, no sobre el celular. */
 export function SplitDemo() {
   const root = useRef<HTMLElement>(null);
   const timers = useRef<number[]>([]);
@@ -71,17 +71,17 @@ export function SplitDemo() {
             png="/landing/capitan.png"
             width={320}
             height={540}
-            alt="Vale, el capi, muestra el celular con el que parte la hora."
+            alt="Beto, el capi, muestra el celular con el que parte la hora."
           />
-          <p className="text-center text-sm font-extrabold text-cancha-deep">Vale, el capi</p>
+          <p className="text-center text-sm font-extrabold text-cancha-deep">Beto, el capi</p>
         </div>
         <div>
           <p className="text-sm font-extrabold tracking-wide text-cancha uppercase">El momento</p>
           <h2 id="partir-titulo" className="font-display text-section mt-2 max-w-[16ch] font-semibold text-cancha-deep">
-            El capi parte la cancha. El equipo se pone verde.
+            El capi parte la cancha. El equipo se anota.
           </h2>
           <p className="mt-3 max-w-[52ch] text-tinta-suave">
-            Cancha Norte, jueves 9 pm, $1,200. Vale ya dejó $200 de apartado directo al dueño: la hora queda tomada.
+            Cancha Norte, jueves 9 pm, $1,200. Beto ya dejó $200 de apartado directo al dueño: la hora queda tomada.
             Lo que falta se parte en tres y cada aviso llega por CoDi a la app del banco.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -100,7 +100,7 @@ export function SplitDemo() {
           {FRIENDS.map((friend, index) => (
             <div
               key={friend.name}
-              className={`rounded-2xl px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "bg-exito text-papel" : "bg-crema text-tinta-suave"}`}
+              className={`rounded-2xl border-2 px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "border-cancha bg-cancha text-papel" : "border-cancha bg-papel text-cancha"}`}
             >
               {friend.name}
               <span className="mt-1 block font-display text-lg">{paid > index ? "Ya pagó" : friend.amount}</span>
@@ -130,7 +130,7 @@ export function SplitDemo() {
           />
         {done ? (
           <p className="mt-3 rounded-2xl bg-cancha-deep px-4 py-3 text-center text-sm font-semibold text-crema">
-            Reta completa. Vale le transfiere los $1,000 que faltan al dueño, con la referencia «Halcones».
+            Reta completa. Beto le transfiere los $1,000 que faltan al dueño, con la referencia «Halcones».
           </p>
         ) : null}
         </div>

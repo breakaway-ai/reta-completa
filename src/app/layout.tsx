@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Saltar al contenido
         </a>
         {badge ? (
-          <p className="bg-sol px-4 py-2 text-center text-sm font-extrabold text-sol-deep">{badge}</p>
+          <p className="bg-cancha px-4 py-2 text-center text-sm font-extrabold text-papel">{badge}</p>
         ) : null}
         <div id="contenido" className="flex min-h-full flex-1 flex-col outline-none">
           {children}

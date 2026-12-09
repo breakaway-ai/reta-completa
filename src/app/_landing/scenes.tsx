@@ -59,7 +59,7 @@ export function SceneFutbol() {
   });
   return (
     <div ref={ref} className="overflow-hidden rounded-[1.4rem] bg-[#d9efe0]">
-      <svg viewBox="0 0 360 250" role="img" aria-label="Una persona patea un balón en una cancha verde." className="h-auto w-full">
+      <svg viewBox="0 0 360 250" role="img" aria-label="Una persona patea el balón." className="h-auto w-full">
         <rect width="360" height="250" fill="#e7f6ec" />
         <ellipse cx="180" cy="230" rx="170" ry="28" fill="#1f7a45" />
         <path d="M20 168c40 18 90 18 140 0s100-10 180 8v74H20Z" fill="#2f8d55" />

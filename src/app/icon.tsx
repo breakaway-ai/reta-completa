@@ -27,7 +27,7 @@ function Mark() {
           height: 16,
           borderRadius: 16,
           background: tokens.papel,
-          border: `3px solid ${tokens.sol}`,
+          border: `3px solid ${tokens.papel}`,
           display: "flex",
         }}
       />

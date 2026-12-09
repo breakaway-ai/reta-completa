@@ -61,8 +61,8 @@ function fixture(): Data {
     {
       id: "cap",
       role: "captain",
-      name: "Vale",
-      email: "vale@reta.completa",
+      name: "Beto",
+      email: "beto@reta.completa",
       phone10: "5511111111",
       passwordHash: null,
       passwordSalt: null,

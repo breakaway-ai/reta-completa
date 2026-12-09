@@ -26,8 +26,8 @@ export function seedData(): Data {
     user({
       id: "user-captain",
       role: "captain",
-      name: "Vale Ríos",
-      email: "vale@reta.completa",
+      name: "Beto Ríos",
+      email: "beto@reta.completa",
       phone10: "5511111111",
       clabe: clabe("01218000999999999"),
     }),

@@ -41,7 +41,7 @@
     color: var(--color-tinta);
   }
   h1, h2, h3 { text-wrap: balance; }
-  ::selection { background: var(--color-sol); color: var(--color-tinta); }
+  ::selection { background: var(--color-cancha); color: var(--color-papel); }
 }
 
 .skip-link {
@@ -72,13 +72,13 @@
 }
 .btn:active { transform: scale(0.98); }
 .btn-primary { background: var(--color-cancha); color: var(--color-papel); }
-.btn-primary:hover { background: var(--color-cancha-deep); }
+.btn-primary:hover { background: color-mix(in srgb, var(--color-cancha) 82%, black); }
 .btn-sol {
-  background: var(--color-sol);
-  color: var(--color-sol-deep);
-  border: 2px solid var(--color-sol-deep);
+  background: var(--color-papel);
+  color: var(--color-cancha);
+  border: 2px solid var(--color-cancha);
 }
-.btn-sol.btn-on-pitch { border-color: var(--color-papel); }
+.btn-sol:hover { background: color-mix(in srgb, var(--color-cancha) 8%, var(--color-papel)); }
 .btn-ghost { color: var(--color-cancha-deep); }
 .btn-ghost:hover { background: color-mix(in srgb, var(--color-cancha) 8%, transparent); }
 .btn-on-dark { color: var(--color-crema); }
@@ -140,16 +140,17 @@
   padding: 0.35rem 0.55rem 0.4rem;
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--color-tinta-suave);
-  opacity: 0;
-  box-shadow: 0 10px 24px -16px rgb(0 0 0 / 0.6);
-  transition: opacity 280ms var(--ease-salida), translate 280ms var(--ease-salida), background-color 280ms ease, color 280ms ease;
+  color: var(--color-cancha);
+  border: 2px solid var(--color-cancha);
+  opacity: 1;
+  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--color-cancha) 45%, transparent);
+  transition: background-color 280ms var(--ease-salida), color 280ms ease, border-color 280ms ease;
 }
 .pay-chip.is-paid {
-  opacity: 1;
   translate: -50% calc(-100% - 0.45rem);
-  background: var(--color-exito);
+  background: var(--color-cancha);
   color: var(--color-papel);
+  border-color: var(--color-cancha);
 }
 
 .cast-frame.cast-sharp .cast-loop { display: none; }

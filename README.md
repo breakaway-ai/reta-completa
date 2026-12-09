@@ -24,10 +24,10 @@ Cuentas de prueba:
 
 | Quién | Correo | Contraseña | Rol |
 | --- | --- | --- | --- |
-| Vale Ríos | `vale@reta.completa` | `reta-demo` | Capitán |
+| Beto Ríos | `beto@reta.completa` | `reta-demo` | Capitán |
 | Lupe Canales | `lupe@reta.completa` | `reta-demo` | Dueña de cancha |
 
-Lupe ya tiene cuatro canchas. Vale puede armar una reta enseguida.
+Lupe ya tiene cuatro canchas. Beto puede armar una reta enseguida.
 
 ```bash
 npm test

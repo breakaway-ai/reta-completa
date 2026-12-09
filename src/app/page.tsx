@@ -18,7 +18,7 @@ export default function Landing() {
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="min-w-0">
               <p className="font-display text-xl leading-none font-semibold tracking-tight sm:text-2xl">Reta Completa</p>
-              <p className="mt-1 text-[0.7rem] font-bold tracking-wider text-sol uppercase">Jue · 21:00</p>
+              <p className="mt-1 text-[0.7rem] font-bold tracking-wider text-papel uppercase">Jue · 21:00</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <Link href="/entrar" className="btn btn-on-dark px-3">
@@ -51,7 +51,7 @@ export default function Landing() {
                 La cancha se aparta cuando el equipo paga.
               </h1>
               <p data-hero className="mx-auto mt-4 max-w-[42ch] text-lg text-crema/85">
-                Vale, el capi, deja el apartado. Cada jugador pone su parte desde el banco. Si se junta el equipo, la hora
+                Beto, el capi, deja el apartado. Cada jugador pone su parte desde el banco. Si se junta el equipo, la hora
                 queda. Si no, se libera.
               </p>
               <div data-hero className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">

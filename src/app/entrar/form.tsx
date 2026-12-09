@@ -14,12 +14,12 @@ export function AuthForm({ alta, role, mock }: { alta: boolean; role: "captain" 
       {alta ? (
         <label className="flex flex-col gap-1 text-sm font-bold">
           Nombre
-          <input className="field font-normal" name="name" required placeholder="Vale Ríos" />
+          <input className="field font-normal" name="name" required placeholder="Beto Ríos" />
         </label>
       ) : null}
       <label className="flex flex-col gap-1 text-sm font-bold">
         Correo o celular
-        <input className="field font-normal" name="login" required placeholder="vale@reta.completa o 5511111111" autoComplete="username" />
+        <input className="field font-normal" name="login" required placeholder="beto@reta.completa o 5511111111" autoComplete="username" />
       </label>
       <label className="flex flex-col gap-1 text-sm font-bold">
         Contraseña
@@ -32,7 +32,7 @@ export function AuthForm({ alta, role, mock }: { alta: boolean; role: "captain" 
       </button>
       {mock && !alta ? (
         <p className="text-sm text-tinta-suave">
-          Cuentas de prueba: <strong>vale@reta.completa</strong> (capitán) y <strong>lupe@reta.completa</strong> (dueña).
+          Cuentas de prueba: <strong>beto@reta.completa</strong> (capitán) y <strong>lupe@reta.completa</strong> (dueña).
           Contraseña <strong>reta-demo</strong>.
         </p>
       ) : null}

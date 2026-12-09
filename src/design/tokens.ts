@@ -3,21 +3,21 @@
  * (`--token-*`) y los iconos la leen directo. Para cambiar colores, edita solo este archivo.
  */
 export const tokens = {
-  crema: "#F7F3EC",
-  papel: "#FFFCF8",
-  tinta: "#14213D",
-  tintaSuave: "#3D4C66",
+  crema: "#FFFFFF",
+  papel: "#FFFFFF",
+  /** Mismo azul, más oscuro, solo para texto largo. */
+  tinta: "#0E2A86",
+  tintaSuave: "#1E4FD8",
   cancha: "#1E4FD8",
-  canchaDeep: "#14213D",
+  canchaDeep: "#1E4FD8",
   pitch: "#1E4FD8",
-  menta: "#E6EEFB",
-  sol: "#FF6B4A",
-  solDeep: "#14213D",
-  arcilla: "#C2412A",
-  arcillaSoft: "#FDE8E2",
-  line: "#E4D9C8",
-  /** Verde de éxito. No sigue al azul de la cancha: «Ya pagó» tiene que leerse como pagado. */
-  exito: "#157347",
+  menta: "#F4F4F4",
+  sol: "#FFFFFF",
+  solDeep: "#1E4FD8",
+  arcilla: "#0E2A86",
+  arcillaSoft: "#F4F4F4",
+  line: "#E6E6E6",
+  exito: "#1E4FD8",
 } as const;
 
 export const tokenStyle = {
@@ -42,6 +42,6 @@ export function markSvg(size = 64): string {
   <rect width="64" height="64" rx="16" fill="${tokens.cancha}"/>
   <circle cx="32" cy="32" r="14" fill="${tokens.papel}"/>
   <path d="M32 18v28M18 32h28M22 22l20 20M42 22L22 42" stroke="${tokens.cancha}" stroke-width="1.6" fill="none"/>
-  <circle cx="32" cy="32" r="14" fill="none" stroke="${tokens.sol}" stroke-width="3"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="${tokens.papel}" stroke-width="3"/>
 </svg>`;
 }

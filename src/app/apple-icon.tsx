@@ -23,7 +23,7 @@ export default function AppleIcon() {
             height: 96,
             borderRadius: 96,
             background: tokens.papel,
-            border: `14px solid ${tokens.sol}`,
+            border: `14px solid ${tokens.papel}`,
             display: "flex",
           }}
         />
