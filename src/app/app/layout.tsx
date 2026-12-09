@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Emoji name="trophy" alt="" size={32} /> Mis retas
           </Link>
           <Link href="/app/ajustes" className="flex min-h-12 items-center gap-3 rounded-2xl px-3 hover:bg-arcilla-soft">
-            <Emoji name="gear" alt="" size={32} /> Ajustes
+            <Emoji name="person" alt="" size={32} /> Perfil
           </Link>
         </nav>
       </aside>
@@ -41,8 +41,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Retas
           </Link>
           <Link href="/app/ajustes" className="flex min-h-14 min-w-16 flex-col items-center gap-0.5 text-xs font-extrabold text-tinta">
-            <Emoji name="gear" alt="" size={32} />
-            Ajustes
+            <Emoji name="person" alt="" size={32} />
+            Perfil
           </Link>
         </div>
       </nav>

@@ -21,7 +21,7 @@ export default async function SettingsPage() {
       <div className="flex items-center gap-3">
         <Emoji name="wave" alt="" size={56} />
         <div>
-          <h1 className="font-display text-4xl font-semibold text-tinta">Ajustes</h1>
+          <h1 className="font-display text-4xl font-semibold text-tinta">Perfil</h1>
           <p className="inline-flex items-center gap-1 font-bold text-tinta">
             <Emoji name="medal" alt="" size={22} /> {played === 1 ? "1 reta jugada" : `${played} retas jugadas`}
           </p>

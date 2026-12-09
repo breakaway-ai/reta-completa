@@ -7,7 +7,7 @@ import { Emoji } from "@/components/emoji";
 import { clabeLast4 } from "@/lib/domain/clabe";
 import { formatMXN } from "@/lib/domain/money";
 import { SPORT_LABEL, type Court } from "@/lib/domain/model";
-import { upcomingSlots, type TimeSlot } from "@/lib/domain/slots";
+import { cdmxDayKey, nextDayKeys, upcomingSlots, type TimeSlot } from "@/lib/domain/slots";
 import type { Reservation } from "@/lib/domain/model";
 
 const empty: FormState = {};
@@ -33,6 +33,7 @@ export function CreateRetaForm({
   const [state, action] = useActionState(createRetaAction, empty);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [courtId, setCourtId] = useState("");
+  const [dayKey, setDayKey] = useState<string | null>(null);
   const [slot, setSlot] = useState<TimeSlot | null>(null);
   const [count, setCount] = useState(3);
   const court = courts.find((item) => item.id === courtId);
@@ -40,14 +41,16 @@ export function CreateRetaForm({
     () => (court ? upcomingSlots(court, reservations) : []),
     [court, reservations],
   );
+  const dayKeys = useMemo(() => nextDayKeys(), []);
   const days = useMemo(() => {
     const groups = new Map<string, TimeSlot[]>();
     for (const item of slots) {
-      const day = item.label.split(",")[0] ?? item.label;
-      groups.set(day, [...(groups.get(day) ?? []), item]);
+      const key = cdmxDayKey(item.startsAt);
+      groups.set(key, [...(groups.get(key) ?? []), item]);
     }
-    return [...groups.entries()];
-  }, [slots]);
+    return dayKeys.map((key) => ({ key, slots: groups.get(key) ?? [] }));
+  }, [dayKeys, slots]);
+  const chosenDay = days.find((day) => day.key === dayKey) ?? null;
   const rows = useMemo(() => Array.from({ length: count }, (_, index) => index), [count]);
 
   return (
@@ -76,6 +79,7 @@ export function CreateRetaForm({
                 className="tile flex min-h-24 items-center gap-3 p-4 text-left"
                 onClick={() => {
                   setCourtId(item.id);
+                  setDayKey(null);
                   setSlot(null);
                   setStep(2);
                 }}
@@ -95,34 +99,64 @@ export function CreateRetaForm({
         </section>
       ) : null}
 
-      {step === 2 && court ? (
-        <section className="flex flex-col gap-3">
+      {step === 2 && court && !chosenDay ? (
+        <section className="flex flex-col gap-3 overflow-visible">
           <button type="button" className="btn btn-ghost w-fit px-0" onClick={() => setStep(1)}>
             ← Otra cancha
           </button>
-          <h2 className="font-display text-3xl font-semibold text-tinta">¿A qué hora?</h2>
+          <h2 className="font-display text-3xl font-semibold text-tinta">¿Qué día?</h2>
           <p className="text-tinta">{court.name} · {formatMXN(court.hourlyPriceCents)} la hora</p>
-          {days.length === 0 ? <p className="text-tinta">No quedan horarios libres en los próximos 7 días.</p> : null}
-          {days.map(([day, items]) => (
-            <div key={day} className="flex flex-col gap-2">
-              <h3 className="text-sm font-extrabold text-cancha">{day}</h3>
-              <div className="flex flex-wrap gap-2">
-                {items.map((item) => (
-                  <button
-                    key={item.startsAt}
-                    type="button"
-                    className="btn btn-sol btn-pop-line min-h-12"
-                    onClick={() => {
-                      setSlot(item);
-                      setStep(3);
-                    }}
-                  >
-                    {item.label.split(",").slice(1).join(",").trim() || item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          {days.every((day) => day.slots.length === 0) ? <p className="text-tinta">No quedan horarios libres en los próximos 7 días.</p> : null}
+          <div className="flex flex-col gap-3 overflow-visible">
+            {days.map((day) => {
+              const free = day.slots.length;
+              return (
+                <button
+                  key={day.key}
+                  type="button"
+                  data-day={day.key}
+                  disabled={free === 0}
+                  className="btn btn-sol btn-pop-line h-auto min-h-20 w-full justify-start gap-3 px-4 py-3 text-left"
+                  onClick={() => setDayKey(day.key)}
+                >
+                  <Emoji name="calendar" alt="" size={48} />
+                  <span className="min-w-0">
+                    <span className="block font-display text-2xl font-semibold">{dayTitle(day.key, dayKeys[0] ?? "", dayKeys[1] ?? "")}</span>
+                    <span className="text-sm font-bold">{freeLabel(free)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {step === 2 && court && chosenDay ? (
+        <section className="flex flex-col gap-3 overflow-visible">
+          <button type="button" className="btn btn-ghost w-fit px-0" onClick={() => setDayKey(null)}>
+            ← Otro día
+          </button>
+          <h2 className="font-display text-3xl font-semibold text-tinta">¿A qué hora?</h2>
+          <p className="text-tinta">
+            {court.name} · {dayTitle(chosenDay.key, dayKeys[0] ?? "", dayKeys[1] ?? "")}
+          </p>
+          {chosenDay.slots.length === 0 ? <p className="text-tinta">Ese día ya no tiene horas libres.</p> : null}
+          <div className="grid grid-cols-2 gap-3 overflow-visible min-[900px]:grid-cols-3">
+            {chosenDay.slots.map((item) => (
+              <button
+                key={item.startsAt}
+                type="button"
+                data-hour={item.startsAt}
+                className="btn btn-sol btn-pop-line min-h-16 w-full text-lg"
+                onClick={() => {
+                  setSlot(item);
+                  setStep(3);
+                }}
+              >
+                {hourLabel(item.startsAt)}
+              </button>
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -180,6 +214,31 @@ export function CreateRetaForm({
       ) : null}
     </form>
   );
+}
+
+function dayTitle(key: string, today: string, tomorrow: string): string {
+  if (key === today) return "Hoy";
+  if (key === tomorrow) return "Mañana";
+  const date = new Date(`${key}T12:00:00-06:00`);
+  const part = (type: "weekday" | "day" | "month") =>
+    new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", [type]: type === "day" ? "numeric" : "short" })
+      .format(date)
+      .replace(/\./g, "");
+  return `${part("weekday")} ${part("day")} ${part("month")}`;
+}
+
+function freeLabel(count: number): string {
+  if (count === 0) return "Sin horarios";
+  if (count === 1) return "1 hora libre";
+  return `${count} horas libres`;
+}
+
+function hourLabel(iso: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    timeZone: "America/Mexico_City",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
 }
 
 function toLocalInput(iso: string): string {

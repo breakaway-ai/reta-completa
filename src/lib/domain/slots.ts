@@ -11,6 +11,23 @@ function calendarKey(year: number, month: number, day: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Calendar day in America/Mexico_City, YYYY-MM-DD. */
+export function cdmxDayKey(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** The next 7 calendar days in CDMX, starting today. */
+export function nextDayKeys(now = new Date()): string[] {
+  const today = cdmxDayKey(now.toISOString());
+  const [year, month, day] = today.split("-").map(Number);
+  return Array.from({ length: 7 }, (_, offset) => calendarKey(year!, month!, day! + offset));
+}
+
 /** Hourly openings for the next 7 days in CDMX, skipping hours already taken. */
 export function upcomingSlots(
   court: CourtHours,
