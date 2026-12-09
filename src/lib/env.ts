@@ -75,17 +75,6 @@ export function chargeAmountCents(socialCents: number): number {
   return demoChargeCents() ?? socialCents;
 }
 
-export function showTestBadge(): boolean {
-  return testMode() || peyMode() === "mock";
-}
-
-export function testBadgeLabel(): string | null {
-  if (testMode() && peyMode() === "mock") return "Modo prueba · $0.01 simulado";
-  if (testMode()) return "Modo prueba · cargos de $0.01";
-  if (peyMode() === "mock") return "Modo prueba · simulado";
-  return null;
-}
-
 export function requirePeyApiKey(): string {
   const key = present("PEY_API_KEY");
   if (!key) throw new Error("Falta PEY_API_KEY.");

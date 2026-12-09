@@ -79,7 +79,7 @@ Están en `.env.example`, sin secretos.
 | `PEY_API_KEY` | `Authorization: Bearer` contra pey. Solo hace falta en `live` |
 | `PEY_WEBHOOK_SECRET` | Firma Standard Webhooks (`whsec_…`). También firma la simulación |
 | `PAYMENT_MODE` | `captain` (default) o `direct` |
-| `TEST_MODE` | `on` fuerza cada cargo a **$0.01** y muestra la cinta «Modo prueba» |
+| `TEST_MODE` | `on` fuerza cada cargo a **$0.01**. No hay cinta en la interfaz |
 | `DEMO_CHARGE_CENTS` | Si `TEST_MODE` está apagado, centavos que viajan al banco. Vacío = el monto real |
 | `APP_URL` | Origen público, sin diagonal final |
 | `CLAIM_WINDOW_SECONDS` | Ventana para juntar al equipo. Default 3600 |
@@ -87,7 +87,7 @@ Están en `.env.example`, sin secretos.
 | `CRON_SECRET` | Bearer de `GET /api/cron/reservations` |
 | `SESSION_SECRET` | Solo firma la cookie cuando `DATA_MODE=mock` |
 
-La cinta **Modo prueba** se ve si `TEST_MODE=on` o si `PEY_MODE=mock`.
+`TEST_MODE=on` cobra un centavo. `PEY_MODE=mock` no llama a pey. Ninguno de los dos muestra una cinta.
 
 ## Webhook de pey
 
@@ -134,7 +134,7 @@ DATA_MODE=supabase
 TEST_MODE=on
 ```
 
-Cada transferencia, simulada o real, sale por un centavo. La cinta dice «Modo prueba · cargos de $0.01». Con `PEY_MODE=mock` no sale dinero: el botón **Simular pago** recorre el mismo webhook.
+Cada transferencia, simulada o real, sale por un centavo. No hay un aviso fijo en la página. Con `PEY_MODE=mock` no sale dinero: el botón **Simular pago** recorre el mismo webhook.
 
 ## Qué falta para producción
 
