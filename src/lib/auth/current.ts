@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { dataMode, requireSupabaseAuth } from "@/lib/env";
 import { readData } from "@/lib/data/store";
 import type { Role, User } from "@/lib/domain/model";
+import { visibleAccountEmail } from "./account";
 import { readSessionToken, SESSION_COOKIE } from "./session";
 
 export async function supabaseServer() {
@@ -38,7 +39,7 @@ export const currentUser = cache(async (): Promise<User | null> => {
     id: String(row.id),
     role: row.role === "owner" ? "owner" : "captain",
     name: String(row.name ?? ""),
-    email: (row.email as string | null) ?? data.user.email ?? null,
+    email: visibleAccountEmail((row.email as string | null) ?? data.user.email ?? null),
     phone10: (row.phone10 as string | null) ?? null,
     passwordHash: null,
     passwordSalt: null,

@@ -63,7 +63,7 @@ Cualquiera se registra con correo o celular de 10 dígitos, y elige **capitán**
 - El dueño registra canchas y ve apartados, partes, el pago final y las penas.
 - Quien solo va a jugar no entra a la app: paga el link.
 
-Con `DATA_MODE=supabase` la sesión es Supabase Auth. Las políticas RLS están en `supabase/migrations/0001_init.sql`: cada rol lee lo suyo, el navegador no puede marcar un pago, y los webhooks escriben con la service role. Aplica `0001_init.sql` y después `0002_lock_down_definer_functions.sql` en el SQL editor. Esa segunda quita el `EXECUTE` que Supabase deja por defecto en las funciones `SECURITY DEFINER` (`apply_codi_event`, `expire_due_claims` y el trigger de alta) para que el navegador no pueda llamarlas por `/rest/v1/rpc`. En Authentication, desactiva la confirmación de correo si quieres entrar al momento. El callback es `{APP_URL}/auth/callback`.
+Con `DATA_MODE=supabase` la sesión es Supabase Auth. Las políticas RLS están en `supabase/migrations/0001_init.sql`: cada rol lee lo suyo, el navegador no puede marcar un pago, y los webhooks escriben con la service role. Aplica `0001_init.sql`, `0002_lock_down_definer_functions.sql`, `0003_seed_demo_courts.sql` y `0004_signup_without_service_role.sql` en el SQL editor. `0002` quita el `EXECUTE` que Supabase deja por defecto en las funciones `SECURITY DEFINER` de pagos para que el navegador no pueda llamarlas por `/rest/v1/rpc`. El alta no usa la service role: `signup_account` (anon) confirma el correo o el celular y luego el formulario entra con la contraseña. No hace falta desactivar la confirmación de correo ni un proveedor de SMS. El callback es `{APP_URL}/auth/callback`.
 
 ## Variables
 
@@ -139,7 +139,7 @@ Cada transferencia, simulada o real, sale por un centavo. No hay un aviso fijo e
 ## Qué falta para producción
 
 1. Proyecto de Vercel ligado a este repo y variables de arriba en el entorno.
-2. Proyecto de Supabase con `0001_init.sql` y `0002_lock_down_definer_functions.sql` aplicadas, Auth con el callback y la service role solo en el servidor.
+2. Proyecto de Supabase con `0001` a `0004` aplicadas. La service role solo en el servidor, para webhooks; el alta funciona con la llave pública.
 3. API key de pey con cobro habilitado, `PEY_MODE=live`, `PEY_WEBHOOK_SECRET` y la URL `{APP_URL}/api/pey` registrada.
 4. CLABE del dueño (y del capitán, si se usa el modo capitán) registradas y en `ACTIVE`.
 5. Quitar `TEST_MODE` y `DEMO_CHARGE_CENTS` cuando ya no sea demostración.

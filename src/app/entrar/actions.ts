@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { authEmailForLogin, phoneAuthEmail, signupFailure } from "@/lib/auth/account";
 import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/auth/current";
@@ -45,14 +46,10 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
     await setMockSession(user.id);
     redirect(home(user.role));
   }
+  const authEmail = authEmailForLogin(login, phone);
+  if (!authEmail) return { error: "Escribe un correo o un celular de 10 dígitos." };
   const supabase = await supabaseServer();
-  const credentials = login.includes("@")
-    ? { email: login, password }
-    : phone
-      ? { phone: `+52${phone}`, password }
-      : null;
-  if (!credentials) return { error: "Escribe un correo o un celular de 10 dígitos." };
-  const { data, error } = await supabase.auth.signInWithPassword(credentials);
+  const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail, password });
   if (error || !data.user) return { error: "No pudimos entrar. Revisa el correo o el celular y la contraseña." };
   const profile = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
   redirect(home(profile.data?.role === "owner" ? "owner" : "captain"));
@@ -65,8 +62,8 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   const role = roleOf(form.get("role"));
   if (name.length < 2) return { error: "¿Cómo te llamas?" };
   if (password.length < 6) return { error: "La contraseña necesita al menos 6 caracteres." };
-  const phone = toPhone10(login);
   const email = login.includes("@") ? login.toLowerCase() : null;
+  const phone = email ? null : toPhone10(login);
   if (!email && !phone) return { error: "Usa un correo o un celular de 10 dígitos." };
 
   if (dataMode() === "mock") {
@@ -95,81 +92,28 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     redirect(home(role));
   }
 
-  const created = await createConfirmedUser({ name, role, email, phone, password });
-  if (created.error) return { error: created.error };
   const supabase = await supabaseServer();
-  const credentials = email ? { email, password } : { phone: `+52${phone}`, password };
-  const { data, error } = await supabase.auth.signInWithPassword(credentials);
+  const { data: created, error: createError } = await supabase.rpc("signup_account", {
+    p_name: name,
+    p_role: role,
+    p_email: email,
+    p_phone10: phone,
+    p_password: password,
+  });
+  if (createError) {
+    console.error("[auth] signup_account no pudo crear la cuenta", createError.message);
+    return { error: "No se pudo crear la cuenta. Revisa el correo o el celular." };
+  }
+  const failure = signupFailure(typeof created === "string" ? created : null);
+  if (failure) return { error: failure };
+  const authEmail = email ?? (phone ? phoneAuthEmail(phone) : null);
+  if (!authEmail) return { error: "Usa un correo o un celular de 10 dígitos." };
+  const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail, password });
   if (error || !data.user) {
     console.error("[auth] la cuenta se creó pero no se pudo abrir la sesión", error?.message);
     return { error: "La cuenta quedó creada, pero no pudimos entrar. Intenta de nuevo." };
   }
   redirect(home(role));
-}
-
-function isDuplicateAccount(error: { message?: string; code?: string } | null): boolean {
-  const message = (error?.message ?? "").toLowerCase();
-  const code = (error?.code ?? "").toLowerCase();
-  return (
-    code.includes("exists") ||
-    message.includes("already") ||
-    message.includes("registered") ||
-    message.includes("duplicate")
-  );
-}
-
-async function createConfirmedUser(input: {
-  name: string;
-  role: Role;
-  email: string | null;
-  phone: string | null;
-  password: string;
-}): Promise<{ error?: string }> {
-  let admin;
-  try {
-    const { adminDb } = await import("@/lib/data/remote");
-    admin = adminDb();
-  } catch (error) {
-    console.error(
-      "[auth] Falta SUPABASE_SERVICE_ROLE_KEY. Sin esa llave no se puede crear la cuenta sin SMS ni sin confirmar el correo.",
-      error instanceof Error ? error.message : error,
-    );
-    return { error: "No se pudo crear la cuenta. Falta la llave de servicio en el servidor." };
-  }
-  const metadata = { name: input.name, role: input.role, phone10: input.phone ?? "" };
-  const { data, error } = input.email
-    ? await admin.auth.admin.createUser({
-        email: input.email,
-        password: input.password,
-        email_confirm: true,
-        user_metadata: metadata,
-      })
-    : await admin.auth.admin.createUser({
-        phone: `+52${input.phone}`,
-        password: input.password,
-        phone_confirm: true,
-        user_metadata: metadata,
-      });
-  if (error || !data.user) {
-    if (isDuplicateAccount(error)) return { error: "Ese correo o celular ya tiene cuenta." };
-    console.error("[auth] createUser rechazó el alta", error?.message ?? error);
-    return { error: "No se pudo crear la cuenta. Revisa el correo o el celular." };
-  }
-  const { error: profileError } = await admin.from("profiles").upsert(
-    {
-      id: data.user.id,
-      role: input.role,
-      name: input.name,
-      email: input.email,
-      phone10: input.phone,
-    },
-    { onConflict: "id" },
-  );
-  if (profileError) {
-    console.error("[auth] no se pudo guardar el perfil", profileError.message);
-    return { error: "La cuenta se creó, pero no quedó el perfil. Intenta entrar." };
-  }
-  return {};
 }
 
 export async function signOut() {
