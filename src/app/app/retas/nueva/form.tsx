@@ -34,7 +34,11 @@ export function CreateRetaForm({
             <input className="sr-only" type="radio" name="courtId" value={item.id} checked={courtId === item.id} onChange={() => setCourtId(item.id)} />
             <span className="text-xs font-extrabold tracking-wide text-cancha uppercase">{SPORT_LABEL[item.sport]}</span>
             <span className="mt-1 block font-display text-2xl font-semibold">{item.name}</span>
-            <span className="text-sm text-tinta-suave">{item.venue} · {formatMXN(item.hourlyPriceCents)} / hora</span>
+            <span className="text-sm text-tinta-suave">
+              {item.venue} · {formatMXN(item.hourlyPriceCents)} / hora
+              {item.depositCents ? ` · apartado ${formatMXN(item.depositCents)}` : ""}
+            </span>
+            {item.availability ? <span className="mt-1 block text-xs text-tinta-suave">{item.availability}</span> : null}
           </label>
         ))}
       </fieldset>
@@ -57,7 +61,13 @@ export function CreateRetaForm({
         </label>
         <label className="text-sm font-bold">
           Apartado
-          <input className="field mt-1 font-normal" name="deposit" required defaultValue={(defaultDeposit / 100).toFixed(0)} />
+          <input
+            className="field mt-1 font-normal"
+            name="deposit"
+            required
+            key={`dep-${courtId}`}
+            defaultValue={((court?.depositCents ?? defaultDeposit) / 100).toFixed(0)}
+          />
         </label>
       </div>
       <fieldset className="flex flex-col gap-2">

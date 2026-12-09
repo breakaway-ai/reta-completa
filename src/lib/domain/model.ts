@@ -61,6 +61,10 @@ export type Court = {
   venue: string;
   sport: Sport;
   hourlyPriceCents: number;
+  /** Apartado sugerido para esta cancha, en centavos. */
+  depositCents: number | null;
+  /** Horario de muestra, por ejemplo los próximos 7 días. */
+  availability: string | null;
   clabe: string;
   peyBankAccountId: string | null;
   codiStatus: CodiStatus;

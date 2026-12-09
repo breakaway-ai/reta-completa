@@ -92,6 +92,8 @@ function fixture(): Data {
     venue: "Norte",
     sport: "futbol",
     hourlyPriceCents: 100_000,
+    depositCents: 20_000,
+    availability: "Próximos 7 días, 8:00–22:00",
     clabe: "014027000222222224",
     peyBankAccountId: "ba-own",
     codiStatus: "active",

@@ -15,7 +15,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
         </Link>
       </div>
     </header>
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-5 py-10">
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center gap-6 px-5 py-10 text-center">
       <div>
         <h1 className="font-display text-4xl font-semibold text-cancha-deep">{alta ? "Crea tu cuenta" : "Entra"}</h1>
         <p className="mt-2 text-tinta-suave">
@@ -27,7 +27,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
         </p>
       </div>
       {alta ? (
-        <div className="flex gap-2">
+        <div className="flex justify-center gap-2">
           <Link href="/entrar?alta=1&rol=captain" className={`btn ${role === "captain" ? "btn-primary" : "btn-ghost"}`}>
             Capitán
           </Link>
@@ -36,7 +36,9 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
           </Link>
         </div>
       ) : null}
-      <AuthForm alta={alta} role={role} mock={dataMode() === "mock"} />
+      <div className="w-full text-left">
+        <AuthForm alta={alta} role={role} mock={dataMode() === "mock"} />
+      </div>
       <p className="text-sm text-tinta-suave">
         {alta ? (
           <Link href="/entrar" className="font-bold text-cancha">

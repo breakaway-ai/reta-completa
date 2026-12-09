@@ -507,6 +507,8 @@ export async function createCourt(owner: User, input: { name: string; venue: str
       venue: input.venue.trim(),
       sport: input.sport,
       hourlyPriceCents: input.hourlyPriceCents,
+      depositCents: null,
+      availability: null,
       clabe,
       peyBankAccountId: account.id,
       codiStatus: account.codiStatus,
