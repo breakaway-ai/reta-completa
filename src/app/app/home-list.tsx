@@ -40,10 +40,10 @@ export function HomeList({ items }: { items: HomeItem[] }) {
             type="button"
             aria-pressed={tab === item.id}
             onClick={() => setTab(item.id)}
-            className={`btn min-h-12 w-full px-1 text-xs sm:text-sm ${tab === item.id ? "btn-primary btn-pop" : "btn-sol btn-pop-line"}`}
+            className={`btn h-auto min-h-14 w-full flex-col gap-0 px-1 py-2 text-[11px] leading-none sm:min-h-12 sm:flex-row sm:text-sm ${tab === item.id ? "btn-primary btn-pop" : "btn-sol btn-pop-line"}`}
           >
             <Emoji name={item.emoji} alt="" size={18} />
-            <span className="truncate">{item.label}</span>
+            <span className="text-center leading-tight">{item.label}</span>
           </button>
         ))}
       </div>
