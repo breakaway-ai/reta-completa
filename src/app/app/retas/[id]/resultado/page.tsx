@@ -23,21 +23,21 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
       <h1 className="font-display text-4xl font-semibold">{team?.name}</h1>
       {reservation.status === "confirmed" && payout?.status === "pending" ? (
         <section className="card bg-menta p-5">
-          <h2 className="font-display text-2xl font-semibold">Falta un pago al dueño</h2>
+          <h2 className="font-display text-2xl font-semibold">Ya casi. Pásale al dueño</h2>
           <p className="mt-2">
-            Transfiere {formatMXN(payout.amountCents)} a la CLABE {payout.payeeClabe} con la referencia «{payout.reference}».
+            Son {formatMXN(payout.amountCents)} a la CLABE {payout.payeeClabe}. Pon de referencia «{payout.reference}».
           </p>
           <form action={payoutAction} className="mt-4">
             <input type="hidden" name="reservationId" value={id} />
-            <button className="btn btn-primary">Ya le pagué al dueño</button>
+            <button className="btn btn-primary btn-lg w-full">Ya le pagué</button>
           </form>
         </section>
       ) : null}
       {reservation.status === "confirmed" && payout?.status === "paid" ? (
-        <p className="card p-5 font-semibold">El pago al dueño quedó registrado. Reta completa.</p>
+        <p className="card p-5 font-semibold">Listo. El dueño ya tiene lo suyo. Reta completa.</p>
       ) : null}
       {reservation.status === "confirmed" && payout?.status === "not_required" ? (
-        <p className="card p-5">El dueño ya recibió el apartado y cada parte. No hace falta otra transferencia.</p>
+        <p className="card p-5">Todo le cayó al dueño. No le debes nada más.</p>
       ) : null}
       {reservation.status === "failed" ? (
         <section className="card p-5">
@@ -59,7 +59,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         </section>
       ) : null}
       {reservation.status === "claimed" || reservation.status === "draft" ? (
-        <p className="text-tinta-suave">Todavía no cierra. El tablero sigue contando los pagos.</p>
+        <p className="text-tinta-suave">Todavía no cierra. Falta que caigan las partes.</p>
       ) : null}
       <ul className="flex flex-col gap-2">
         {notices.map((notice) => (
@@ -69,7 +69,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         ))}
       </ul>
       <Link className="btn btn-ghost w-fit" href={`/app/retas/${id}`}>
-        Volver al tablero
+        Volver a la reta
       </Link>
     </main>
   );

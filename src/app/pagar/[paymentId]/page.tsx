@@ -29,8 +29,8 @@ export default async function PlayerPayPage({ params }: { params: Promise<{ paym
       <PayBox
         payment={current}
         next={next}
-        title={current.status === "paid" ? "Listo, tu parte ya cayó" : `Tu parte de ${bundle.team?.name ?? "la reta"}`}
-        detail="Si no te llegó la notificación al banco, paga con este código. No necesitas cuenta."
+        title={current.status === "paid" ? "Listo, tu parte ya cayó" : `Tu parte, ${player.name}`}
+        detail="Paga con el código del banco. No necesitas cuenta."
       />
     </main>
     </div>

@@ -20,25 +20,25 @@ export default async function DepositPage({ params }: { params: Promise<{ id: st
     <main className="flex max-w-xl flex-col gap-4">
       <LiveRefresh href={next} />
       <p className="text-sm font-extrabold text-cancha uppercase">Apartado</p>
-      <h1 className="font-display text-4xl font-semibold">Págale al dueño para tomar la hora</h1>
+      <h1 className="font-display text-4xl font-semibold">Aparta la hora</h1>
       <p className="text-tinta-suave">
-        El cobro le llega a tu app del banco. En cuanto cae, {bundle.team?.name} tiene una hora para juntar las partes y la cancha queda apartada.
+        En cuanto caiga este pago, {bundle.team?.name} tiene una hora para juntar a la banda.
       </p>
       <PayBox
         payment={bundle.deposit}
         next={next}
-        title={bundle.deposit.status === "paid" ? "Apartado recibido" : "Tu apartado"}
-        detail={bundle.court ? `Entra a la cuenta de ${bundle.court.name}.` : "Entra a la cuenta del dueño."}
+        title={bundle.deposit.status === "paid" ? "Ya quedó apartada" : "Tu apartado"}
+        detail={bundle.court ? `Le cae a ${bundle.court.name}.` : "Le cae al dueño."}
       />
       {bundle.deposit.status === "paid" ? (
-        <Link className="btn btn-primary" href={`/app/retas/${id}`}>
-          Ver el tablero del equipo
+        <Link className="btn btn-primary w-full md:w-fit" href={`/app/retas/${id}`}>
+          Ver cómo va la banda
         </Link>
       ) : null}
       {bundle.reservation.status === "draft" ? (
         <form action={cancelAction}>
           <input type="hidden" name="reservationId" value={id} />
-          <button className="btn btn-ghost">Cancelar borrador</button>
+          <button className="btn btn-ghost min-h-12">Mejor no</button>
         </form>
       ) : null}
     </main>

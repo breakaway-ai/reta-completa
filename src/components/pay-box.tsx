@@ -15,7 +15,7 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
       <p className="font-display text-4xl font-semibold text-cancha-deep">{formatMXN(payment.amountCents)}</p>
       {test || payment.chargeCents !== payment.amountCents ? (
         <p className="rounded-xl border border-cancha bg-papel px-3 py-2 text-sm font-semibold text-cancha">
-          En modo prueba el cargo que sale al banco es de {formatMXN(payment.chargeCents)}.
+          Es prueba: al banco le pedimos {formatMXN(payment.chargeCents)}.
         </p>
       ) : null}
       <p className="text-sm text-tinta-suave">Concepto: {payment.concept}</p>
@@ -27,21 +27,21 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
           src={`data:image/png;base64,${payment.qrImage}`}
         />
       ) : (
-        <p className="text-sm text-tinta-suave">El código aparece en cuanto se genera el cobro.</p>
+        <p className="text-sm text-tinta-suave">El código sale en un momento.</p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         {peyMode() === "mock" && payment.status !== "paid" && payment.status !== "covered" ? (
-          <form action={simulateAction}>
+          <form action={simulateAction} className="w-full sm:w-auto">
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="next" value={next} />
-            <button className="btn btn-primary">Simular pago</button>
+            <button className="btn btn-primary btn-lg w-full">Simular que ya cayó</button>
           </form>
         ) : null}
         {payment.status === "pending" || payment.status === "expired" ? (
-          <form action={retryAction}>
+          <form action={retryAction} className="w-full sm:w-auto">
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="next" value={next} />
-            <button className="btn btn-ghost">Reenviar cobro</button>
+            <button className="btn btn-sol w-full">Reenviar el cobro</button>
           </form>
         ) : null}
       </div>

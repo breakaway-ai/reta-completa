@@ -10,12 +10,12 @@ import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/re
 import { prepareReservation } from "@/lib/service/flow";
 
 const PAY: Record<string, string> = {
-  paid: "Pagó",
-  covered: "La cubre el capitán",
-  refund_due: "Por reembolsar",
+  paid: "Ya pagó",
+  covered: "La pone el capi",
+  refund_due: "Hay que devolver",
   sent: "Cobro enviado",
-  expired: "Hay que reenviar",
-  pending: "Pendiente",
+  expired: "Reenvíalo",
+  pending: "Falta",
 };
 
 export default async function BoardPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +39,7 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
           </p>
         </div>
         <p className="font-display text-3xl font-semibold">
-          {progress.paid}/{progress.total || reservation.playerCount} pagaron
+          {progress.paid}/{progress.total || reservation.playerCount} ya pagaron
         </p>
       </div>
       {reservation.status === "claimed" && reservation.claimExpiresAt ? (
@@ -62,7 +62,7 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
                 {share ? <span className="mt-1 block text-sm font-bold">{formatMXN(share.amountCents)}</span> : null}
                 {share && share.status !== "covered" ? (
                   <Link className="text-sm font-bold text-cancha" href={`/pagar/${share.id}`}>
-                    Link de pago
+                    Cobrar su parte
                   </Link>
                 ) : null}
               </span>
@@ -72,10 +72,10 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
       </ul>
       <div className="flex flex-wrap gap-3">
         <Link className="btn btn-ghost" href={`/app/retas/${id}/deposito`}>
-          Ver apartado
+          Ver el apartado
         </Link>
         <Link className="btn btn-primary" href={`/app/retas/${id}/resultado`}>
-          Resultado
+          Cómo quedó
         </Link>
       </div>
     </main>

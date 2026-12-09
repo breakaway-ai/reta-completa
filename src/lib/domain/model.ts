@@ -17,8 +17,8 @@ export const SPORT_LABEL: Record<Sport, string> = {
 
 export const STATUS_LABEL: Record<RetaStatus, string> = {
   draft: "Borrador",
-  claimed: "Apartada",
-  confirmed: "Confirmada",
+  claimed: "Hora tomada",
+  confirmed: "Lista",
   failed: "No se armó",
   cancelled: "Cancelada",
 };

@@ -8,12 +8,11 @@ export default async function NuevaRetaPage() {
   const data = await snapshot();
   const courts = data.courts.filter((court) => court.active);
   return (
-    <main className="flex flex-col gap-4">
-      <h1 className="font-display text-4xl font-semibold">Nueva reta</h1>
-      <p className="max-w-xl text-tinta-suave">
-        Elige la cancha, anota a cada quien con nombre y celular, y paga el apartado. La hora queda tomada en cuanto cae ese pago.
-      </p>
-      {courts.length === 0 ? <p>No hay canchas activas todavía.</p> : null}
+    <main className="flex flex-col gap-2">
+      <p className="text-sm font-extrabold tracking-wide text-cancha uppercase">Paso a paso</p>
+      <h1 className="font-display text-4xl font-semibold">Arma la reta</h1>
+      <p className="text-tinta-suave">Elige cancha, anota a la banda y aparta la hora. En cuanto cae el apartado, la hora es de ustedes.</p>
+      {courts.length === 0 ? <p>Todavía no hay canchas. Pídele al dueño que registre una.</p> : null}
       <CreateRetaForm
         courts={courts}
         defaultDeposit={defaultDepositCents()}
