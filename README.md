@@ -63,7 +63,7 @@ Cualquiera se registra con correo o celular de 10 dígitos, y elige **capitán**
 - El dueño registra canchas y ve apartados, partes, el pago final y las penas.
 - Quien solo va a jugar no entra a la app: paga el link.
 
-Con `DATA_MODE=supabase` la sesión es Supabase Auth. Las políticas RLS están en `supabase/migrations/0001_init.sql`: cada rol lee lo suyo, el navegador no puede marcar un pago, y los webhooks escriben con la service role. Aplica esa migración en el SQL editor y, en Authentication, desactiva la confirmación de correo si quieres entrar al momento. El callback es `{APP_URL}/auth/callback`.
+Con `DATA_MODE=supabase` la sesión es Supabase Auth. Las políticas RLS están en `supabase/migrations/0001_init.sql`: cada rol lee lo suyo, el navegador no puede marcar un pago, y los webhooks escriben con la service role. Aplica `0001_init.sql` y después `0002_lock_down_definer_functions.sql` en el SQL editor. Esa segunda quita el `EXECUTE` que Supabase deja por defecto en las funciones `SECURITY DEFINER` (`apply_codi_event`, `expire_due_claims` y el trigger de alta) para que el navegador no pueda llamarlas por `/rest/v1/rpc`. En Authentication, desactiva la confirmación de correo si quieres entrar al momento. El callback es `{APP_URL}/auth/callback`.
 
 ## Variables
 
@@ -121,7 +121,7 @@ DEMO_CHARGE_CENTS=100
 DATA_MODE=supabase
 ```
 
-1. Aplica `0001_init.sql`. Crea al dueño y al capitán. Cada quien registra su CLABE y espera a que pey la marque `ACTIVE` (puede tardar días hábiles; la CLABE de prueba que publica pey se activa el mismo día y **no se devuelve**: úsala solo para este peso).
+1. Aplica `0001_init.sql` y luego `0002_lock_down_definer_functions.sql`. Crea al dueño y al capitán. Cada quien registra su CLABE y espera a que pey la marque `ACTIVE` (puede tardar días hábiles; la CLABE de prueba que publica pey se activa el mismo día y **no se devuelve**: úsala solo para este peso).
 2. El dueño da de alta la cancha con esa cuenta.
 3. El capitán arma una reta de 3 jugadores, con nombres y celulares que sí reciben notificación del banco.
 4. Paga el apartado. En el banco se ve **$1.00**. En la app se ve el apartado real.
@@ -139,7 +139,7 @@ Cada transferencia, simulada o real, sale por un centavo. La cinta dice «Modo p
 ## Qué falta para producción
 
 1. Proyecto de Vercel ligado a este repo y variables de arriba en el entorno.
-2. Proyecto de Supabase con `0001_init.sql` aplicada, Auth con el callback y la service role solo en el servidor.
+2. Proyecto de Supabase con `0001_init.sql` y `0002_lock_down_definer_functions.sql` aplicadas, Auth con el callback y la service role solo en el servidor.
 3. API key de pey con cobro habilitado, `PEY_MODE=live`, `PEY_WEBHOOK_SECRET` y la URL `{APP_URL}/api/pey` registrada.
 4. CLABE del dueño (y del capitán, si se usa el modo capitán) registradas y en `ACTIVE`.
 5. Quitar `TEST_MODE` y `DEMO_CHARGE_CENTS` cuando ya no sea demostración.
