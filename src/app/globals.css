@@ -99,6 +99,10 @@
 @media (prefers-reduced-motion: reduce) {
   .btn-pop:active, .btn-pop-line:active, .tile:active { transform: none; }
 }
+.fab-mobile { display: inline-flex; }
+@media (min-width: 900px) {
+  .fab-mobile { display: none; }
+}
 
 .card {
   border: 1px solid var(--color-line);

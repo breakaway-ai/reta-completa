@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Link
         href="/app/retas/nueva"
         aria-label="Armar reta"
-        className="btn btn-primary btn-pop fixed right-4 bottom-24 z-50 size-16 rounded-full p-0 shadow-none min-[900px]:hidden"
+        className="fab-mobile btn btn-primary btn-pop fixed right-4 bottom-24 z-50 size-16 rounded-full p-0"
       >
         <Emoji name="plus" alt="" size={36} />
       </Link>
