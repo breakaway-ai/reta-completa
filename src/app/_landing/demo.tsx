@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CastLoop } from "./cast";
 
 const FRIENDS = [
-  { name: "Ana", amount: "$334", left: "18.7%", top: "23%" },
-  { name: "Luis", amount: "$333", left: "48%", top: "17%" },
-  { name: "Sofi", amount: "$333", left: "78%", top: "17%" },
+  { name: "Ana", amount: "$300", left: "18.7%", top: "23%" },
+  { name: "Luis", amount: "$300", left: "48%", top: "17%" },
+  { name: "Sofi", amount: "$300", left: "78%", top: "17%" },
 ] as const;
 
 /** El capi parte la hora. Los checks caen sobre el equipo, no sobre el celular. */
@@ -81,8 +81,8 @@ export function SplitDemo() {
             El capi parte la cancha. El equipo se anota.
           </h2>
           <p className="mt-3 max-w-[52ch] text-tinta-suave">
-            La hora cuesta $1,200. Beto deja $200 de apartado, directo a la cancha. Ana, Luis y Sofi pagan su parte.
-            Al cerrar, Beto le paga a la cancha los $1,000 que faltan.
+            La hora cuesta $1,200 y son 4, contando a Beto: $300 cada quien. Beto deja $200 de apartado, directo a la cancha. Ana, Luis y
+            Sofi pagan sus $300 directo a la cancha. Al cerrar, Beto paga los $100 que le faltan de su parte.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-primary" onClick={() => play(false)} disabled={running}>
@@ -130,7 +130,7 @@ export function SplitDemo() {
           />
         {done ? (
           <p className="mt-3 rounded-2xl bg-cancha-deep px-4 py-3 text-center text-sm font-semibold text-crema">
-            Reta completa. Beto le transfiere los $1,000 que faltan al dueño, con la referencia «Halcones».
+            Reta completa. Beto le paga a la cancha los $100 que le faltan de su parte, con la referencia «Halcones».
           </p>
         ) : null}
         </div>

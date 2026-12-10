@@ -104,8 +104,8 @@ export default function Landing() {
                   ["stadium", "Elige cancha y horario. El precio ya viene en la cancha."],
                   ["people", "Anota a tus amigos."],
                   ["coin", "Pagas el apartado. Va directo a la cancha y sostiene la hora."],
-                  ["phone", "A cada amigo le llega un cobro CoDi en su celular y te paga su parte."],
-                  ["bank", "Cuando todos pagaron, tú le pagas a la cancha lo que falta."],
+                  ["phone", "A cada amigo le llega un cobro CoDi en su celular y paga su parte directo a la cancha."],
+                  ["bank", "Cuando todos pagaron, el capitán le paga a la cancha lo que le falta de su parte."],
                 ] as const
               ).map(([icon, text], index) => (
                 <li key={text} className="grid grid-cols-[auto_1fr] items-center gap-3 py-4">
@@ -134,7 +134,7 @@ export default function Landing() {
                   ["check", "Nadie persigue los pagos."],
                   ["people", "Todos ven quién ya pagó."],
                   ["coin", "La cancha recibe su apartado."],
-                  ["handshake", "El dinero va directo entre ustedes."],
+                  ["handshake", "Cada quien paga su parte a la cancha."],
                 ] as const
               ).map(([icon, text]) => (
                 <li key={text} className="flex items-center gap-3 rounded-3xl border border-line px-4 py-3">
@@ -143,7 +143,7 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-tinta-suave">En el demo los pagos se simulan y las canchas ya vienen cargadas.</p>
+            <p className="mt-4 text-tinta-suave">Los cobros CoDi son reales y las canchas ya vienen cargadas.</p>
           </section>
 
           <section aria-label="En la cancha" className="flex gap-4 overflow-x-auto pb-2">
@@ -179,14 +179,9 @@ export default function Landing() {
 
           <section className="flex flex-col items-start gap-4 pb-8">
             <h2 className="font-display text-section font-semibold text-cancha-deep">¿Juegan hoy?</h2>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/entrar?alta=1" className="btn btn-primary btn-lg">
-                Armar una reta
-              </Link>
-              <Link href="/contacto" className="btn btn-sol btn-lg">
-                ¿Tienes una cancha?
-              </Link>
-            </div>
+            <Link href="/entrar?alta=1" className="btn btn-primary btn-lg">
+              Armar una reta
+            </Link>
           </section>
         </div>
       </LandingMotion>
