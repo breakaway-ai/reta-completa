@@ -9,6 +9,7 @@ import { formatWhen } from "@/lib/domain/concept";
 import { formatMXN } from "@/lib/domain/money";
 import { formatPhone } from "@/lib/domain/phone";
 import { STATUS_LABEL } from "@/lib/domain/model";
+import { claimClockApplies, expiresForClaimWindow, reservationFullyPaid, settlementPending } from "@/lib/domain/apply";
 import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/read";
 import { prepareReservation } from "@/lib/service/flow";
 import { sendChargeAction } from "@/app/app/actions";
@@ -66,10 +67,14 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
   if (!canSeeReservation(user, data, id)) notFound();
   const bundle = reservationBundle(data, id);
   if (!bundle) notFound();
-  const { reservation, team, court, captain, payments, deposit } = bundle;
+  const { reservation, team, court, captain, payments, deposit, payout } = bundle;
+  const now = new Date().toISOString();
+  const settleDue = settlementPending(data, id);
+  const allPaid = reservationFullyPaid(data, id);
   const lost =
     reservation.status === "failed" ||
-    (reservation.status === "claimed" && !!reservation.claimExpiresAt && reservation.claimExpiresAt <= new Date().toISOString());
+    reservation.status === "cancelled" ||
+    expiresForClaimWindow(data, reservation, now);
   const depositPaid = deposit?.status === "paid";
   const captainInRoster = !!captain && bundle.players.some((player) => player.phone10 === captain.phone10);
   const captainExtra = !!captain && !captainInRoster;
@@ -81,23 +86,50 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
   };
   const paidPeople = (captainExtra && depositPaid ? 1 : 0) + bundle.players.filter(playerPaid).length;
   const people = bundle.players.length + (captainExtra ? 1 : 0);
+  const statusLine = lost
+    ? "Perdiste tu reserva"
+    : allPaid
+      ? "Lista para jugar"
+      : settleDue
+        ? "Cierra con el dueño"
+        : STATUS_LABEL[reservation.status];
+  const showClock = !lost && claimClockApplies(data, reservation) && reservation.claimExpiresAt;
   return (
     <main className="flex flex-col gap-6">
       <LiveRefresh href={`/app/retas/${id}`} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-extrabold text-cancha uppercase">{lost ? "Perdiste tu reserva" : STATUS_LABEL[reservation.status]}</p>
-          <h1 className="font-display text-4xl font-semibold">{team?.name}</h1>
-          <p className="text-tinta-suave">
-            {court?.name} · {formatWhen(reservation.startsAt)} · {formatMXN(reservation.totalCents)}
-          </p>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-cancha uppercase">{statusLine}</p>
+            <h1 className="font-display text-4xl font-semibold">{team?.name}</h1>
+            <p className="text-tinta-suave">
+              {court?.name} · {formatWhen(reservation.startsAt)} · {formatMXN(reservation.totalCents)}
+            </p>
+          </div>
+          {!allPaid && !lost ? (
+            <p className="font-display text-3xl font-semibold">
+              {paidPeople}/{people} ya pagaron
+            </p>
+          ) : null}
         </div>
-        <p className="font-display text-3xl font-semibold">
-          {paidPeople}/{people} ya pagaron
-        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn btn-ghost" href={`/app/retas/${id}/deposito`}>
+            Ver el apartado
+          </Link>
+          <Link className="btn btn-primary" href={`/app/retas/${id}/resultado`}>
+            Cómo quedó
+          </Link>
+        </div>
       </div>
-      {lost ? <LostReservation /> : null}
-      {!lost && reservation.status === "claimed" && reservation.claimExpiresAt ? <TakenCourt until={reservation.claimExpiresAt} /> : null}
+      {lost ? <LostReservation detail={settleDue ? "Se acabó la hora y no cerraste con el dueño. La cancha quedó libre." : undefined} /> : null}
+      {allPaid ? (
+        <section className="tile flex flex-col items-center gap-2 px-5 py-8 text-center">
+          <Emoji name="party" alt="" size={80} />
+          <h2 className="font-display text-3xl font-semibold text-tinta">¡Ya pagaron todos!</h2>
+          <p className="font-bold text-tinta">Prepárense para el juego.</p>
+        </section>
+      ) : null}
+      {showClock ? <TakenCourt until={reservation.claimExpiresAt!} /> : null}
       <ul className="flex flex-col gap-2">
         {captain && !captainInRoster ? (
           <li>
@@ -135,13 +167,7 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
               {canSend && share ? (
                 <div className="tile flex items-center justify-between gap-3 px-4 py-3">
                   <Link href={`/pagar/${share.id}`} className="min-w-0 flex-1">
-                    <PlayerFace
-                      paid={false}
-                      name={player.name}
-                      phone={player.phone10}
-                      amount={share.amountCents}
-                      label=""
-                    />
+                    <PlayerFace paid={false} name={player.name} phone={player.phone10} amount={share.amountCents} label="" />
                   </Link>
                   <form action={sendChargeAction}>
                     <input type="hidden" name="paymentId" value={share.id} />
@@ -160,14 +186,15 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
           );
         })}
       </ul>
-      <div className="flex flex-wrap gap-3">
-        <Link className="btn btn-ghost" href={`/app/retas/${id}/deposito`}>
-          Ver el apartado
-        </Link>
-        <Link className="btn btn-primary" href={`/app/retas/${id}/resultado`}>
-          Cómo quedó
-        </Link>
-      </div>
+      {settleDue && !lost && payout ? (
+        <p className="text-center text-sm font-bold text-tinta">
+          Falta tu cierre con el dueño ({formatMXN(payout.amountCents)}). Entra a{" "}
+          <Link href={`/app/retas/${id}/resultado`} className="text-cancha underline">
+            Cómo quedó
+          </Link>{" "}
+          para pagar.
+        </p>
+      ) : null}
     </main>
   );
 }

@@ -17,6 +17,8 @@ export type HomeItem = {
   players: { name: string; paid: boolean }[];
   shareLabel: string | null;
   payHref: string | null;
+  statusTag: string | null;
+  pastNote: string | null;
 };
 
 const tabs = [
@@ -76,9 +78,15 @@ export function HomeList({ items }: { items: HomeItem[] }) {
               >
                 <span className="flex items-center gap-3">
                   <Emoji name={item.emoji} alt="" size={48} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-display text-2xl font-semibold text-tinta">{item.title}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-display text-2xl font-semibold text-tinta">{item.title}</span>
+                      {item.statusTag ? (
+                        <span className="badge shrink-0 bg-cancha text-papel">{item.statusTag}</span>
+                      ) : null}
+                    </span>
                     <span className="block text-sm text-tinta">{item.court} · {item.when}</span>
+                    {item.pastNote ? <span className="mt-1 block text-sm font-bold text-cancha">{item.pastNote}</span> : null}
                   </span>
                 </span>
                 {item.kind === "mine" ? (
