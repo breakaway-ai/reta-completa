@@ -476,11 +476,11 @@ _Por agregar: enlace al video (máximo 3 minutos) con un cobro CoDi completo, de
 
 ## 👥 Equipo
 
-**Integrantes: por completar.** La lista debe coincidir con la vinculada en el Portal del Hackatón.
+La lista debe coincidir con la vinculada en el Portal del Hackatón.
 
-| Nombre | Rol | GitHub |
-| --- | --- | --- |
-| _Por completar_ | | |
+- Mauricio Garcia Villanueva
+- Santiago Rodriguez Murialdo
+- Marco Randu Retana Vargas
 
 ---
 
