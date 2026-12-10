@@ -753,7 +753,68 @@ async function afterConfirmed(applied: { result: FlowResult; reservationId: stri
   if (applied.result === "confirmed") await issueSettlement(applied.reservationId);
 }
 
+type SettlementIssue = { settlementId: string; captainPhone: string | null } | null;
+
 export async function issueSettlement(reservationId: string): Promise<void> {
+  let issued: SettlementIssue = null;
+  if (dataMode() === "supabase" && !hasServiceRole()) {
+    const secret = reconcileSecret();
+    if (secret) {
+      try {
+        issued = await issueSettlementViaSecret(reservationId, secret);
+      } catch (error) {
+        const { secretDenied } = await import("@/lib/data/remote");
+        if (!secretDenied(error)) throw error;
+      }
+    }
+  }
+  if (!issued) issued = await issueSettlementInSession(reservationId);
+  if (!issued?.settlementId) return;
+  try {
+    await sendPayment(issued.settlementId, issued.captainPhone);
+  } catch (error) {
+    console.error(`[reta] el cierre no salió a la primera en ${reservationId}`, error);
+  }
+}
+
+async function issueSettlementViaSecret(reservationId: string, secret: string): Promise<SettlementIssue> {
+  const remote = await import("@/lib/data/remote");
+  const context = await remote.chargeContext(secret, reservationId);
+  if (context.reservation.status !== "confirmed") return null;
+  const existing = context.payments.find((payment) => payment.kind === "settlement");
+  if (existing) {
+    if (existing.status === "paid" || existing.status === "covered") return null;
+    return { settlementId: existing.id, captainPhone: context.captain.phone10 };
+  }
+  const paymentId = crypto.randomUUID();
+  const concept = buildConcept(context.reservation.startsAt, context.teamName);
+  const bank = outboundBankAccountId(context.court.peyBankAccountId) ?? null;
+  const amountHint = ownerSettlementCents(
+    context.reservation.totalCents,
+    context.reservation.depositCents,
+    rosterOtherCount(
+      context.players,
+      context.captain.phone10,
+      context.shares.length,
+      context.shares.filter((share) => share.status === "covered").length,
+      context.reservation.playerCount,
+    ),
+    context.reservation.paymentMode,
+    context.captain.codiStatus ?? "pending",
+  );
+  const created = await remote.insertSettlementPayment(secret, reservationId, {
+    id: paymentId,
+    chargeCents: chargeAmountCents(amountHint),
+    numRef: buildNumRef(),
+    concept,
+    bankAccountId: bank,
+  });
+  if (created.skipped || !created.id) return null;
+  if (created.status === "paid" || created.status === "covered") return null;
+  return { settlementId: created.id, captainPhone: context.captain.phone10 };
+}
+
+async function issueSettlementInSession(reservationId: string): Promise<SettlementIssue> {
   let settlementId = "";
   let captainPhone: string | null = null;
   await withData((data) => {
@@ -836,12 +897,8 @@ export async function issueSettlement(reservationId: string): Promise<void> {
     });
     captainPhone = captain.phone10;
   });
-  if (!settlementId) return;
-  try {
-    await sendPayment(settlementId, captainPhone);
-  } catch (error) {
-    console.error(`[reta] el cierre no salió a la primera en ${reservationId}`, error);
-  }
+  if (!settlementId) return null;
+  return { settlementId, captainPhone };
 }
 
 export async function reconcileReservation(reservationId: string): Promise<void> {

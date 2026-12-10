@@ -637,6 +637,7 @@ export type ChargeContext = {
     totalCents: number;
     depositCents: number;
     paymentMode: "captain" | "direct";
+    playerCount: number;
     startsAt: string;
     sharesIssuedAt: string | null;
     captainId: string;
@@ -674,6 +675,24 @@ export async function insertSharePayments(secret: string, reservationId: string,
     throw wrapped;
   }
   return (data ?? []) as { id: string; playerId: string; status: string }[];
+}
+
+export async function insertSettlementPayment(
+  secret: string,
+  reservationId: string,
+  row: Record<string, unknown>,
+): Promise<{ id?: string; status?: string; amountCents?: number; skipped?: boolean }> {
+  const { data, error } = await anonDb().rpc("insert_settlement_payment", {
+    p_secret: secret,
+    p_reservation_id: reservationId,
+    p_row: row,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+  return (data ?? {}) as { id?: string; status?: string; amountCents?: number; skipped?: boolean };
 }
 
 export async function saveSentCharge(secret: string, row: Record<string, unknown>): Promise<void> {
