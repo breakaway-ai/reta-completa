@@ -33,6 +33,7 @@ function PasswordField({ alta }: { alta: boolean }) {
           type={visible ? "text" : "password"}
           required
           minLength={6}
+          placeholder="••••••••"
           autoComplete={alta ? "new-password" : "current-password"}
         />
         <button
@@ -70,7 +71,7 @@ export function AuthForm({ alta, mock }: { alta: boolean; mock: boolean }) {
           required
           type="email"
           inputMode="email"
-          placeholder={alta ? "beto@correo.com" : "tu correo"}
+          placeholder="beto@correo.com"
           autoComplete="email"
           onInput={(event) => {
             const value = event.currentTarget.value.trim();
