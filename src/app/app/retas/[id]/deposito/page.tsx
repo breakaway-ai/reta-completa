@@ -7,8 +7,15 @@ import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/re
 import { prepareReservation } from "@/lib/service/flow";
 import { cancelAction } from "@/app/app/actions";
 
-export default async function DepositPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DepositPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ codigo?: string }>;
+}) {
   const { id } = await params;
+  const query = await searchParams;
   const user = await requireUser();
   await prepareReservation(id);
   const data = await snapshot();
@@ -29,6 +36,7 @@ export default async function DepositPage({ params }: { params: Promise<{ id: st
         next={next}
         title={bundle.deposit.status === "paid" ? "Ya quedó apartada" : "Tu apartado"}
         detail={bundle.court ? `Le cae a ${bundle.court.name}.` : "Le cae al dueño."}
+        qrError={query.codigo === "mal"}
       />
       {bundle.deposit.status === "paid" ? (
         <Link className="btn btn-primary w-full md:w-fit" href={`/app/retas/${id}`}>

@@ -29,39 +29,43 @@ function freshNumRef(data: Data): string {
   return buildNumRef();
 }
 
-async function attachCharge(payment: Payment, phone10: string | null, qrNumRef: string) {
-  const metadata = {
-    paymentId: payment.id,
-    reservationId: payment.reservationId,
-    ...(payment.playerId ? { playerId: payment.playerId } : {}),
-  };
-  const base = {
+function chargeBase(payment: Payment) {
+  return {
     amountCents: payment.chargeCents,
     concept: payment.concept,
     numRef: payment.numRef,
-    metadata,
+    metadata: {
+      paymentId: payment.id,
+      reservationId: payment.reservationId,
+      ...(payment.playerId ? { playerId: payment.playerId } : {}),
+    },
     ...(outboundBankAccountId(payment.bankAccountId) ? { bankAccountId: outboundBankAccountId(payment.bankAccountId) } : {}),
   };
-  const now = new Date().toISOString();
-  if (phone10) {
-    const push = await createPush({ ...base, phone10 });
-    payment.peyTransactionId = push.transactionId;
-    payment.peyCodiId = push.codiId;
-  }
-  try {
-    const qr = await createQr({ ...base, numRef: qrNumRef });
-    payment.peyQrId = qr.qrId;
-    payment.qrString = qr.qrString;
-    const png = (await renderQr(qr.qrString)) ?? (qr.qrImageBase64 ? Buffer.from(qr.qrImageBase64, "base64") : null);
-    payment.qrImage = png ? png.toString("base64") : qr.qrImageBase64;
-  } catch (error) {
-    if (!payment.peyTransactionId) throw error;
-  }
-  if (!payment.peyTransactionId && !payment.peyQrId) {
-    throw new PeyError(502, "NO_CHARGE", "No salió ni la notificación ni el código.");
-  }
+}
+
+/** Push only. A failure here must not block the QR button. */
+async function attachPush(payment: Payment, phone10: string) {
+  const push = await createPush({ ...chargeBase(payment), phone10 });
+  payment.peyTransactionId = push.transactionId;
+  payment.peyCodiId = push.codiId;
   payment.status = "sent";
-  payment.chargeExpiresAt = addSeconds(now, CHARGE_TTL_SECONDS);
+  payment.chargeExpiresAt = addSeconds(new Date().toISOString(), CHARGE_TTL_SECONDS);
+}
+
+export function pushFailureMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (error instanceof PeyError && (error.type === "CREATE_CODI_PN_ERROR" || /banxico|registrad/i.test(message))) {
+    return "No pudimos mandar la notificación. Ese celular no está en CoDi.";
+  }
+  return "No pudimos mandar la notificación a tu celular.";
+}
+
+export function paymentHint(payment: Pick<Payment, "status" | "peyTransactionId" | "qrImage">): string | null {
+  if (payment.qrImage || payment.status === "paid" || payment.status === "covered") return null;
+  if (!payment.peyTransactionId) {
+    return "No pudimos mandar la notificación a tu celular. Genera el código y págala desde la app del banco.";
+  }
+  return "Te mandamos la notificación. Si no te llega, paga con el código.";
 }
 
 /** Registers the person's own CLABE. Charges still use the demo account when that env is set. */
@@ -258,12 +262,12 @@ async function sendPayment(paymentId: string, phone10: string | null) {
   });
   if (!snapshot) return;
   const draft = structuredClone(snapshot);
-  const qrNumRef = buildNumRef();
   draft.numRef = snapshot.numRef || buildNumRef();
   try {
-    await attachCharge(draft, phone10, qrNumRef);
+    if (!phone10) throw new PeyError(400, "NO_PHONE", "Falta el celular para la notificación.");
+    await attachPush(draft, phone10);
   } catch (error) {
-    const message = error instanceof PeyError ? error.message : "No se pudo crear el cobro.";
+    const message = pushFailureMessage(error);
     await withData((data) => {
       const payment = data.payments.find((item) => item.id === paymentId);
       if (payment && payment.status === "pending") payment.status = "expired";
@@ -303,6 +307,73 @@ async function sendPayment(paymentId: string, phone10: string | null) {
     payment.attempt = (payment.attempt ?? 0) + 1;
     payment.numRef = draft.numRef;
   });
+}
+
+export async function generatePaymentQr(paymentId: string) {
+  const payment = await withData((data) => structuredClone(data.payments.find((item) => item.id === paymentId) ?? null));
+  if (!payment) throw new AppError("No encontramos el cobro.");
+  if (payment.status === "paid" || payment.status === "covered" || payment.status === "refund_due") return;
+  if (payment.qrImage && payment.peyQrId) return;
+  let qr: Awaited<ReturnType<typeof createQr>>;
+  try {
+    qr = await createQr({ ...chargeBase(payment), numRef: buildNumRef() });
+  } catch (error) {
+    if (error instanceof PeyError) throw new AppError("No se pudo generar el código. Intenta otra vez.");
+    throw new AppError("No se pudo generar el código. Intenta otra vez.");
+  }
+  const png = (await renderQr(qr.qrString)) ?? (qr.qrImageBase64 ? Buffer.from(qr.qrImageBase64, "base64") : null);
+  const image = png ? png.toString("base64") : qr.qrImageBase64;
+  if (!image) throw new AppError("El código se creó, pero no pudimos mostrarlo. Intenta otra vez.");
+  const expiresAt = addSeconds(new Date().toISOString(), CHARGE_TTL_SECONDS);
+  if (dataMode() !== "supabase") {
+    await withData((data) => {
+      const row = data.payments.find((item) => item.id === paymentId);
+      if (!row || row.status === "paid" || row.status === "covered") return;
+      row.peyQrId = qr.qrId;
+      row.qrString = qr.qrString;
+      row.qrImage = image;
+      row.chargeExpiresAt = expiresAt;
+      if (row.status === "pending" || row.status === "expired") row.status = "sent";
+      data.attempts.push({
+        id: crypto.randomUUID(),
+        paymentId,
+        transactionId: row.peyTransactionId,
+        qrId: qr.qrId,
+        numRef: row.numRef,
+        expiresAt,
+        createdAt: new Date().toISOString(),
+      });
+    });
+    return;
+  }
+  const remote = await import("@/lib/data/remote");
+  try {
+    await remote.savePaymentQr({
+      paymentId,
+      qrId: qr.qrId,
+      qrString: qr.qrString,
+      qrImage: image,
+      expiresAt,
+    });
+  } catch (error) {
+    const secret = reconcileSecret();
+    if (!secret || !remote.secretDenied(error)) {
+      throw new AppError("No se pudo guardar el código. Intenta otra vez.");
+    }
+    await remote.saveSentCharge(secret, {
+      paymentId,
+      status: "sent",
+      peyTransactionId: payment.peyTransactionId,
+      peyQrId: qr.qrId,
+      qrString: qr.qrString,
+      qrImage: image,
+      bankAccountId: outboundBankAccountId(payment.bankAccountId) ?? null,
+      chargeExpiresAt: expiresAt,
+      numRef: payment.numRef,
+      attempt: (payment.attempt ?? 0) + 1,
+      attemptId: crypto.randomUUID(),
+    });
+  }
 }
 
 export async function resendCharge(paymentId: string) {
@@ -595,7 +666,8 @@ async function issueSharesViaSecret(reservationId: string, secret: string) {
     draft.numRef = share.numRef || buildNumRef();
     draft.concept = share.concept || buildConcept(context.reservation.startsAt, context.teamName);
     try {
-      await attachCharge(draft, player.phone10, buildNumRef());
+      if (!player.phone10) throw new PeyError(400, "NO_PHONE", "Falta el celular para la notificación.");
+      await attachPush(draft, player.phone10);
       await remote.saveSentCharge(secret, {
         paymentId: draft.id,
         status: "sent",

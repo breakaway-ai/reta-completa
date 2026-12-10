@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { accountCanReceive, outboundBankAccountId } from "@/lib/env";
 import { emptyData, type Data, type Payment } from "@/lib/domain/model";
-import { createPush, createQr, setPeyFetcher } from "@/lib/pey/client";
+import { createPush, createQr, PeyError, setPeyFetcher } from "@/lib/pey/client";
+import { paymentHint, pushFailureMessage } from "@/lib/service/flow";
 import { reconcileData } from "@/lib/pey/reconcile";
 import { chargeAmountCents } from "@/lib/env";
 import { openBankAccount } from "@/lib/service/flow";
@@ -198,5 +199,40 @@ describe("conciliación con pey", () => {
     expect(reconciled.data.payments.find((item) => item.id === "s1")?.peyTransactionId).not.toBe("tx-from-qr");
     expect(reconciled.data.payments.find((item) => item.id === "s2")?.status).toBe("sent");
     expect(reconciled.results).toEqual(["paid"]);
+  });
+
+  it("si la notificación falla, el QR se puede crear aparte", async () => {
+    live();
+    process.env.PEY_DEMO_BANK_ACCOUNT_ID = DEMO;
+    setPeyFetcher(async (url) => {
+      if (String(url).endsWith("/codi/pn")) {
+        return new Response(
+          JSON.stringify({ error: { type: "CREATE_CODI_PN_ERROR", message: "El teléfono no está registrado en Banxico" } }),
+          { status: 400 },
+        );
+      }
+      return Response.json({ id: "qr-live", qrString: "0".repeat(40), qrImage: null });
+    });
+    await expect(
+      createPush({
+        amountCents: 1,
+        concept: "Reta",
+        numRef: "1234567",
+        metadata: { paymentId: "p1" },
+        phone10: "5591000041",
+        bankAccountId: "otra",
+      }),
+    ).rejects.toBeInstanceOf(PeyError);
+    const qr = await createQr({
+      amountCents: 1,
+      concept: "Reta",
+      numRef: "1234568",
+      metadata: { paymentId: "p1" },
+      bankAccountId: "otra",
+    });
+    expect(qr.qrId).toBe("qr-live");
+    expect(pushFailureMessage(new PeyError(400, "CREATE_CODI_PN_ERROR", "El teléfono no está registrado en Banxico"))).toMatch(/no está en CoDi/);
+    expect(paymentHint({ status: "expired", peyTransactionId: null, qrImage: null })).toMatch(/Genera el código/);
+    expect(paymentHint({ status: "sent", peyTransactionId: "tx", qrImage: null })).toMatch(/Te mandamos la notificación/);
   });
 });

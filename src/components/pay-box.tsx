@@ -2,11 +2,25 @@ import { SubmitButton } from "@/components/submit-button";
 import { formatMXN } from "@/lib/domain/money";
 import { testMode } from "@/lib/env";
 import { peyMode } from "@/lib/env";
-import { retryAction, simulateAction } from "@/app/app/actions";
+import { generateQrAction, retryAction, simulateAction } from "@/app/app/actions";
+import { paymentHint } from "@/lib/service/flow";
 import type { Payment } from "@/lib/domain/model";
 
-export function PayBox({ payment, next, title, detail }: { payment: Payment; next: string; title: string; detail: string }) {
+export function PayBox({
+  payment,
+  next,
+  title,
+  detail,
+  qrError = false,
+}: {
+  payment: Payment;
+  next: string;
+  title: string;
+  detail: string;
+  qrError?: boolean;
+}) {
   const test = testMode();
+  const hint = paymentHint(payment);
   return (
     <section className="card flex flex-col gap-4 p-5">
       <div>
@@ -27,10 +41,18 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
           className="w-56 rounded-2xl border border-line bg-papel p-2"
           src={`data:image/png;base64,${payment.qrImage}`}
         />
-      ) : (
-        <p className="text-sm text-tinta-suave">El código sale en un momento.</p>
-      )}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      ) : hint ? (
+        <p className="rounded-2xl border-2 border-cancha bg-papel px-3 py-3 font-bold text-tinta">{hint}</p>
+      ) : null}
+      {qrError ? <p className="font-bold text-tinta">No se pudo generar el código. Intenta otra vez.</p> : null}
+      <div className="flex flex-col gap-2">
+        {payment.qrImage || payment.status === "paid" || payment.status === "covered" ? null : (
+          <form action={generateQrAction}>
+            <input type="hidden" name="paymentId" value={payment.id} />
+            <input type="hidden" name="next" value={next} />
+            <SubmitButton pendingLabel="Generando…" className="btn btn-primary btn-pop btn-lg w-full">Generar código</SubmitButton>
+          </form>
+        )}
         {peyMode() === "mock" && payment.status !== "paid" && payment.status !== "covered" ? (
           <form action={simulateAction} className="w-full sm:w-auto">
             <input type="hidden" name="paymentId" value={payment.id} />
@@ -42,7 +64,7 @@ export function PayBox({ payment, next, title, detail }: { payment: Payment; nex
           <form action={retryAction} className="w-full sm:w-auto">
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="next" value={next} />
-            <SubmitButton pendingLabel="Reenviando…" className="btn btn-sol btn-pop-line w-full">Reenviar el cobro</SubmitButton>
+            <SubmitButton pendingLabel="Reenviando…" className="btn btn-sol btn-pop-line w-full">Reenviar notificación</SubmitButton>
           </form>
         ) : null}
       </div>

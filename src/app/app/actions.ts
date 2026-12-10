@@ -12,6 +12,7 @@ import {
   cancelDraft,
   createCourt,
   createReta,
+  generatePaymentQr,
   isSport,
   saveCaptainClabe,
   markPayoutPaid,
@@ -137,6 +138,20 @@ export async function simulateAction(form: FormData) {
     console.error(error);
   }
   redirect(next);
+}
+
+export async function generateQrAction(form: FormData) {
+  if (peyMode() !== "mock") await requireUser();
+  const paymentId = String(form.get("paymentId") ?? "");
+  const next = String(form.get("next") ?? "/app");
+  const back = next.startsWith("/") ? next : "/app";
+  try {
+    await generatePaymentQr(paymentId);
+  } catch (error) {
+    console.error(error);
+    redirect(`${back}${back.includes("?") ? "&" : "?"}codigo=mal`);
+  }
+  redirect(back);
 }
 
 export async function retryAction(form: FormData) {

@@ -685,6 +685,28 @@ export async function saveSentCharge(secret: string, row: Record<string, unknown
   }
 }
 
+export async function savePaymentQr(input: {
+  paymentId: string;
+  qrId: string;
+  qrString: string;
+  qrImage: string;
+  expiresAt: string;
+}): Promise<void> {
+  const db = await sessionClient();
+  const { error } = await db.rpc("save_payment_qr", {
+    p_payment_id: input.paymentId,
+    p_qr_id: input.qrId,
+    p_qr_string: input.qrString,
+    p_qr_image: input.qrImage,
+    p_expires_at: input.expiresAt,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+}
+
 export async function markBankAccountActive(secret: string, bankAccountId: string): Promise<void> {
   const { error } = await anonDb().rpc("mark_bank_account_active", {
     p_secret: secret,
