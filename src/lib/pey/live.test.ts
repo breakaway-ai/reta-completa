@@ -201,6 +201,32 @@ describe("conciliación con pey", () => {
     expect(reconciled.results).toEqual(["paid"]);
   });
 
+  it("un intento anterior pagado cuenta aunque el último siga pendiente", async () => {
+    live();
+    const data = depositFixture();
+    data.reservations[0]!.status = "claimed";
+    data.reservations[0]!.claimExpiresAt = "2026-12-10T05:00:00.000Z";
+    data.reservations[0]!.sharesIssuedAt = "2026-12-10T03:00:00.000Z";
+    data.payments[0]!.status = "paid";
+    data.payments.push(charge("s1", "share", "tx-new", null));
+    data.attempts.push({
+      id: "a-old",
+      paymentId: "s1",
+      transactionId: "tx-old",
+      qrId: null,
+      numRef: "175272",
+      expiresAt: "2026-12-10T03:06:00.000Z",
+      createdAt: "2026-12-10T03:00:00.000Z",
+    });
+    setPeyFetcher(async (url) => {
+      const path = String(url);
+      if (path.endsWith("/transaction/tx-old")) return Response.json({ id: "tx-old", status: "PAID", amount: 0.01 });
+      return Response.json({ id: "tx-new", status: "PENDING", amount: 0.01 });
+    });
+    const reconciled = await reconcileData(data, "2026-12-10T03:10:00.000Z");
+    expect(reconciled.data.payments.find((item) => item.id === "s1")?.status).toBe("paid");
+  });
+
   it("si la notificación falla, el QR se puede crear aparte", async () => {
     live();
     process.env.PEY_DEMO_BANK_ACCOUNT_ID = DEMO;

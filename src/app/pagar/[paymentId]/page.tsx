@@ -4,7 +4,9 @@ import { savePhoneAction } from "@/app/app/actions";
 import { currentUser } from "@/lib/auth/current";
 import { PayBox } from "@/components/pay-box";
 import { LiveRefresh } from "@/components/live";
-import { reservationBundle, snapshot } from "@/lib/service/read";
+import { BackLink } from "@/components/back-link";
+import { LostReservation } from "@/components/taken-court";
+import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/read";
 import { prepareReservation } from "@/lib/service/flow";
 
 export default async function PlayerPayPage({
@@ -27,6 +29,13 @@ export default async function PlayerPayPage({
   const player = fresh.players.find((item) => item.id === payment.playerId);
   if (!bundle || !current || !player) notFound();
   const next = `/pagar/${paymentId}`;
+  const backHref = user && canSeeReservation(user, fresh, payment.reservationId) ? `/app/retas/${payment.reservationId}` : null;
+  const lost =
+    bundle.reservation.status === "failed" ||
+    (bundle.reservation.status === "claimed" &&
+      !!bundle.reservation.claimExpiresAt &&
+      bundle.reservation.claimExpiresAt <= new Date().toISOString());
+  const unpaid = current.status !== "paid" && current.status !== "covered";
   return (
     <div className="flex flex-1 flex-col bg-papel">
       <header className="border-b border-line bg-cancha text-papel">
@@ -36,6 +45,7 @@ export default async function PlayerPayPage({
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-8 pb-28">
         <LiveRefresh href={next} />
+        <BackLink href={backHref} />
         <p className="text-sm font-extrabold text-cancha">Tu parte</p>
         <h1 className="font-display text-4xl font-semibold text-tinta">{player.name}</h1>
         {user && !user.phone10 && current.status !== "paid" ? (
@@ -47,6 +57,8 @@ export default async function PlayerPayPage({
             {query.telefono === "mal" ? <p className="font-semibold text-tinta">Tiene que ser de 10 dígitos.</p> : null}
             <button className="btn btn-primary btn-lg w-full">Guardar y seguir</button>
           </form>
+        ) : lost && unpaid ? (
+          <LostReservation detail="Se acabó la hora y esta parte no cayó. La cancha quedó libre." />
         ) : (
           <PayBox
             payment={current}

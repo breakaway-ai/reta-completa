@@ -2,7 +2,7 @@ import { accountCanReceive, chargeAmountCents, claimWindowSeconds, dataMode, dem
 import { applyToState, ensureAnnouncements, expireDue } from "@/lib/domain/apply";
 import { addSeconds, buildConcept, buildNumRef } from "@/lib/domain/concept";
 import { clabeLengthError, normalizeClabe } from "@/lib/domain/clabe";
-import type { CodiStatus, Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
+import type { Attempt, CodiStatus, Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
 import { releaseIfConflict, slotTaken } from "@/lib/domain/slot";
 import { splitShares } from "@/lib/domain/share";
 import { toPhone10 } from "@/lib/domain/phone";
@@ -417,15 +417,24 @@ export async function generatePaymentQr(paymentId: string) {
 
 const RESEND_LOCK_SECONDS = 60;
 
-async function lookupUnpaid(payment: Payment): Promise<PeyTransaction | null> {
+async function lookupUnpaid(payment: Payment, attempts: Pick<Attempt, "transactionId" | "qrId">[] = []): Promise<PeyTransaction | null> {
   if (peyMode() !== "live") return null;
-  if (payment.peyTransactionId && !payment.peyTransactionId.startsWith("mock_")) {
-    const transaction = await getTransaction(payment.peyTransactionId);
+  const pushIds = new Set<string>();
+  for (const id of [payment.peyTransactionId, ...attempts.map((attempt) => attempt.transactionId)]) {
+    if (id && !id.startsWith("mock_")) pushIds.add(id);
+  }
+  for (const id of pushIds) {
+    const transaction = await getTransaction(id);
     if (transaction.status === "PAID") return transaction;
   }
-  if (payment.peyQrId && !payment.peyQrId.startsWith("mock_")) {
-    const items = await getQrTransactions(payment.peyQrId);
-    return items.find((item) => item.status === "PAID") ?? null;
+  const qrIds = new Set<string>();
+  for (const id of [payment.peyQrId, ...attempts.map((attempt) => attempt.qrId)]) {
+    if (id && !id.startsWith("mock_")) qrIds.add(id);
+  }
+  for (const qrId of qrIds) {
+    const items = await getQrTransactions(qrId);
+    const paid = items.find((item) => item.status === "PAID");
+    if (paid) return paid;
   }
   return null;
 }
@@ -439,25 +448,29 @@ export async function resendCharge(paymentId: string): Promise<"resent" | "still
       payment.kind === "deposit"
         ? data.users.find((user) => user.id === data.reservations.find((item) => item.id === payment.reservationId)?.captainId)?.phone10 ?? null
         : data.players.find((player) => player.id === payment.playerId)?.phone10 ?? null;
-    return { payment: structuredClone(payment), phone };
+    return {
+      payment: structuredClone(payment),
+      phone,
+      attempts: structuredClone(data.attempts.filter((attempt) => attempt.paymentId === payment.id)),
+    };
   });
   if (!loaded) throw new AppError("No encontramos el cobro.");
   const decision = replacementAllowed(loaded.payment, now);
   if (decision === "paid") return "paid";
   if (decision === "still_open") {
-    const hit = await lookupUnpaid(loaded.payment);
+    const hit = await lookupUnpaid(loaded.payment, loaded.attempts);
     if (hit) {
-      await persistConfirmed(eventForPaid(loaded.payment, hit), now);
+      await persistConfirmed(eventForPaid(loaded.payment, hit, loaded.attempts), now);
       return "paid";
     }
     return "still_open";
   }
-  const hit = await lookupUnpaid(loaded.payment);
+  const hit = await lookupUnpaid(loaded.payment, loaded.attempts);
   if (hit) {
-    await persistConfirmed(eventForPaid(loaded.payment, hit), now);
+    await persistConfirmed(eventForPaid(loaded.payment, hit, loaded.attempts), now);
     return "paid";
   }
-  if (dataMode() === "supabase") return resendOnSupabase(loaded.payment, loaded.phone);
+  if (dataMode() === "supabase") return resendOnSupabase(loaded.payment, loaded.phone, loaded.attempts);
   return resendInMemory(paymentId, loaded.phone, loaded.payment.peyTransactionId, now);
 }
 
@@ -493,7 +506,11 @@ async function resendInMemory(
   }
 }
 
-async function resendOnSupabase(payment: Payment, phone: string | null): Promise<"resent" | "still_open" | "paid"> {
+async function resendOnSupabase(
+  payment: Payment,
+  phone: string | null,
+  attempts: Pick<Attempt, "transactionId" | "qrId">[],
+): Promise<"resent" | "still_open" | "paid"> {
   const remote = await import("@/lib/data/remote");
   const claim = await remote.claimChargeResend(payment.id);
   if (!claim.claimed) {
@@ -505,10 +522,10 @@ async function resendOnSupabase(payment: Payment, phone: string | null): Promise
   draft.qrImage = null;
   draft.qrString = null;
   try {
-    const again = await lookupUnpaid(payment);
+    const again = await lookupUnpaid(payment, attempts);
     if (again) {
       await remote.releaseChargeResend(payment.id, claim.previousExpires, payment.peyTransactionId);
-      await persistConfirmed(eventForPaid(payment, again), new Date().toISOString());
+      await persistConfirmed(eventForPaid(payment, again, attempts), new Date().toISOString());
       return "paid";
     }
     if (!phone) throw new PeyError(400, "NO_PHONE", "Falta el celular para la notificación.");
@@ -728,15 +745,20 @@ async function afterConfirmed(applied: { result: FlowResult; reservationId: stri
 export async function reconcileReservation(reservationId: string): Promise<void> {
   if (peyMode() !== "live") return;
   const now = new Date().toISOString();
-  const pending = await withData((data) => structuredClone(openCharges(data.payments, reservationId)));
-  for (const payment of pending) {
+  const pending = await withData((data) =>
+    openCharges(data.payments, reservationId).map((payment) => ({
+      payment: structuredClone(payment),
+      attempts: structuredClone(data.attempts.filter((attempt) => attempt.paymentId === payment.id)),
+    })),
+  );
+  for (const item of pending) {
     try {
-      const hit = await findPaidCharge(payment);
+      const hit = await findPaidCharge(item.payment, item.attempts);
       if (!hit) continue;
-      const applied = await persistConfirmed(eventForPaid(payment, hit), now);
+      const applied = await persistConfirmed(eventForPaid(item.payment, hit, item.attempts), now);
       await afterConfirmed(applied, now);
     } catch (error) {
-      console.error(`[pey] no se pudo conciliar ${payment.id}`, error);
+      console.error(`[pey] no se pudo conciliar ${item.payment.id}`, error);
     }
   }
 }
@@ -1018,47 +1040,91 @@ export async function expireAndResend(): Promise<{ expired: string[]; resent: nu
       for (const id of expired) ensureAnnouncements(data, id, now);
     });
   }
-  const due: { paymentId: string; phone10: string; previousExpires: string | null }[] = [];
-  await withData(async (data) => {
-    for (const reservation of data.reservations) {
-      if (reservation.status !== "claimed") continue;
-      if (reservation.sharesIssuedAt === null && data.payments.some((payment) => payment.reservationId === reservation.id && payment.kind === "deposit" && payment.status === "paid")) {
-        // filled below
-      }
-    }
+  const due: {
+    paymentId: string;
+    phone10: string;
+    previousExpires: string | null;
+    attempts: Pick<Attempt, "transactionId" | "qrId">[];
+  }[] = [];
+  await withData((data) => {
     for (const payment of data.payments) {
       if (payment.kind !== "share" || payment.status !== "sent" || !payment.chargeExpiresAt) continue;
       if (payment.chargeExpiresAt > now || payment.attempt >= MAX_ATTEMPTS) continue;
       const reservation = data.reservations.find((item) => item.id === payment.reservationId);
       if (!reservation || reservation.status !== "claimed") continue;
-      if (payment.peyTransactionId && peyMode() === "live" && !payment.peyTransactionId.startsWith("mock_")) {
-        try {
-          const tx = await getTransaction(payment.peyTransactionId);
-          if (tx.status === "PAID") continue;
-        } catch (error) {
-          console.error(`[pey] no se pudo consultar ${payment.id}`, error);
-          continue;
-        }
-      }
       const player = data.players.find((item) => item.id === payment.playerId);
       if (!player) continue;
-      const previousExpires = payment.chargeExpiresAt;
-      payment.numRef = freshNumRef(data);
-      payment.status = "pending";
-      payment.chargeExpiresAt = addSeconds(now, RESEND_LOCK_SECONDS);
-      due.push({ paymentId: payment.id, phone10: player.phone10, previousExpires });
+      due.push({
+        paymentId: payment.id,
+        phone10: player.phone10,
+        previousExpires: payment.chargeExpiresAt,
+        attempts: data.attempts
+          .filter((attempt) => attempt.paymentId === payment.id)
+          .map((attempt) => ({ transactionId: attempt.transactionId, qrId: attempt.qrId })),
+      });
     }
   });
+  let resent = 0;
   for (const item of due) {
+    const payment = await withData((data) => structuredClone(data.payments.find((row) => row.id === item.paymentId) ?? null));
+    if (!payment || payment.status === "paid" || payment.status === "covered") continue;
+    try {
+      const hit = await lookupUnpaid(payment, item.attempts);
+      if (hit) {
+        await persistConfirmed(eventForPaid(payment, hit, item.attempts), now);
+        continue;
+      }
+    } catch (error) {
+      console.error(`[pey] no se pudo consultar ${item.paymentId}`, error);
+      continue;
+    }
+    if (dataMode() === "supabase") {
+      const remote = await import("@/lib/data/remote");
+      let claim: Awaited<ReturnType<typeof remote.claimChargeResend>>;
+      try {
+        claim = await remote.claimChargeResend(item.paymentId);
+      } catch (error) {
+        console.error(`[reta] no se pudo tomar el reenvío ${item.paymentId}`, error);
+        continue;
+      }
+      if (!claim.claimed) continue;
+      try {
+        await withData((data) => {
+          const row = data.payments.find((entry) => entry.id === item.paymentId);
+          if (row) row.numRef = freshNumRef(data);
+        });
+        await sendPayment(item.paymentId, item.phone10, { replaceExpired: true });
+        resent += 1;
+      } catch (error) {
+        console.error(`[reta] reenvío falló ${item.paymentId}`, error);
+        try {
+          await remote.releaseChargeResend(item.paymentId, claim.previousExpires, payment.peyTransactionId);
+        } catch (releaseError) {
+          console.error("[reta] no se pudo soltar el reenvío", releaseError);
+        }
+      }
+      continue;
+    }
+    const claimed = await withData((data) => {
+      const row = data.payments.find((entry) => entry.id === item.paymentId);
+      if (!row || row.status === "paid" || row.status === "covered") return false;
+      if (row.chargeExpiresAt && row.chargeExpiresAt > new Date().toISOString()) return false;
+      row.numRef = freshNumRef(data);
+      row.status = "pending";
+      row.chargeExpiresAt = addSeconds(now, RESEND_LOCK_SECONDS);
+      return true;
+    });
+    if (!claimed) continue;
     try {
       await sendPayment(item.paymentId, item.phone10, { replaceExpired: true });
+      resent += 1;
     } catch (error) {
       console.error(`[reta] reenvío falló ${item.paymentId}`, error);
       await withData((data) => {
-        const payment = data.payments.find((row) => row.id === item.paymentId);
-        if (!payment || payment.status === "paid" || payment.status === "covered") return;
-        if (payment.chargeExpiresAt && payment.chargeExpiresAt > new Date().toISOString() && payment.status !== "sent") {
-          payment.chargeExpiresAt = item.previousExpires;
+        const row = data.payments.find((entry) => entry.id === item.paymentId);
+        if (!row || row.status === "paid" || row.status === "covered") return;
+        if (row.chargeExpiresAt && row.chargeExpiresAt > new Date().toISOString() && row.status !== "sent") {
+          row.chargeExpiresAt = item.previousExpires;
         }
       });
     }
@@ -1075,7 +1141,7 @@ export async function expireAndResend(): Promise<{ expired: string[]; resent: nu
       console.error(`[reta] no se pudieron cobrar las partes de ${id}`, error);
     }
   }
-  return { expired, resent: due.length };
+  return { expired, resent };
 }
 
 export async function prepareReservation(id: string) {

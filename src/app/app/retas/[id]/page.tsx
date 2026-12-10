@@ -3,7 +3,8 @@ import { Emoji } from "@/components/emoji";
 import { PaidMark } from "@/components/paid-mark";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/current";
-import { Countdown, LiveRefresh } from "@/components/live";
+import { LiveRefresh } from "@/components/live";
+import { LostReservation, TakenCourt } from "@/components/taken-court";
 import { formatWhen } from "@/lib/domain/concept";
 import { formatMXN } from "@/lib/domain/money";
 import { formatPhone } from "@/lib/domain/phone";
@@ -25,12 +26,15 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
   const bundle = reservationBundle(data, id);
   if (!bundle) notFound();
   const { reservation, team, court, progress, payments } = bundle;
+  const lost =
+    reservation.status === "failed" ||
+    (reservation.status === "claimed" && !!reservation.claimExpiresAt && reservation.claimExpiresAt <= new Date().toISOString());
   return (
     <main className="flex flex-col gap-6">
       <LiveRefresh href={`/app/retas/${id}`} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-extrabold text-cancha uppercase">{STATUS_LABEL[reservation.status]}</p>
+          <p className="text-sm font-extrabold text-cancha uppercase">{lost ? "Perdiste tu reserva" : STATUS_LABEL[reservation.status]}</p>
           <h1 className="font-display text-4xl font-semibold">{team?.name}</h1>
           <p className="text-tinta-suave">
             {court?.name} · {formatWhen(reservation.startsAt)} · {formatMXN(reservation.totalCents)}
@@ -40,12 +44,8 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
           {progress.paid}/{progress.total || reservation.playerCount} ya pagaron
         </p>
       </div>
-      {reservation.status === "claimed" && reservation.claimExpiresAt ? (
-        <section className="card p-5">
-          <p className="text-sm font-bold text-tinta-suave">La cancha está tomada</p>
-          <Countdown until={reservation.claimExpiresAt} />
-        </section>
-      ) : null}
+      {lost ? <LostReservation /> : null}
+      {!lost && reservation.status === "claimed" && reservation.claimExpiresAt ? <TakenCourt until={reservation.claimExpiresAt} /> : null}
       <ul className="flex flex-col gap-2">
         {bundle.players.map((player) => {
           const share = payments.find((payment) => payment.playerId === player.id && payment.kind === "share");
