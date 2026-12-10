@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/auth/current";
 import { formatMXN } from "@/lib/domain/money";
 import { clabeLast4 } from "@/lib/domain/clabe";
 import { STATUS_LABEL } from "@/lib/domain/model";
+import { claimClockApplies, expiresForClaimWindow, reservationFullyPaid, settlementPending } from "@/lib/domain/apply";
+import { LostReservation, TakenCourt } from "@/components/taken-court";
 import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/read";
 import { prepareReservation } from "@/lib/service/flow";
 
@@ -27,14 +29,23 @@ export default async function ResultPage({
   if (!bundle) notFound();
   const { reservation, payout, settlement, penalty, team, notices, owner, court } = bundle;
   const next = `/app/retas/${id}/resultado`;
+  const now = new Date().toISOString();
   const ownerName = owner?.name ?? "el dueño";
   const settlementOpen = settlement && settlement.status !== "paid" && settlement.status !== "covered";
+  const settleDue = settlementPending(data, id);
+  const allPaid = reservationFullyPaid(data, id);
+  const lost = reservation.status === "failed" || reservation.status === "cancelled" || expiresForClaimWindow(data, reservation, now);
+  const showClock = !lost && claimClockApplies(data, reservation) && reservation.claimExpiresAt;
   return (
     <main className="flex max-w-xl flex-col gap-4">
       <LiveRefresh href={next} />
-      <p className="text-sm font-extrabold text-cancha uppercase">{STATUS_LABEL[reservation.status]}</p>
+      <p className="text-sm font-extrabold text-cancha uppercase">
+        {lost ? "Perdiste tu reserva" : allPaid ? "Lista para jugar" : settleDue ? "Cierra con el dueño" : STATUS_LABEL[reservation.status]}
+      </p>
       <h1 className="font-display text-4xl font-semibold">{team?.name}</h1>
-      {reservation.status === "confirmed" && payout?.status === "pending" && settlementOpen ? (
+      {lost ? <LostReservation detail={settleDue ? "Se acabó la hora y no cerraste con el dueño." : undefined} /> : null}
+      {showClock ? <TakenCourt until={reservation.claimExpiresAt!} /> : null}
+      {reservation.status === "confirmed" && settleDue && payout?.status === "pending" && settlementOpen && !lost ? (
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-2xl font-semibold">Ya casi. Cierra con el dueño</h2>
           <p className="text-tinta">
@@ -59,11 +70,13 @@ export default async function ResultPage({
           </p>
         </section>
       ) : null}
-      {reservation.status === "confirmed" && (payout?.status === "paid" || payout?.status === "not_required") ? (
+      {reservation.status === "confirmed" && allPaid ? (
         <section className="tile flex flex-col items-center gap-2 px-5 py-8 text-center">
           <Emoji name="party" alt="" size={96} />
           <h2 className="font-display text-4xl font-semibold text-tinta">¡Reta completa!</h2>
-          <p className="font-bold text-tinta">{payout?.status === "paid" ? "El dueño ya tiene lo suyo." : "Todo quedó pagado."}</p>
+          <p className="font-bold text-tinta">
+            {payout?.status === "paid" ? "El dueño ya tiene lo suyo." : "Todo quedó pagado."} Prepárense para el juego.
+          </p>
         </section>
       ) : null}
       {reservation.status === "failed" ? (

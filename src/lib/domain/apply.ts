@@ -76,10 +76,40 @@ function playerPhone(data: Data, playerId: string | null): string | null {
   return data.players.find((player) => player.id === playerId)?.phone10 ?? null;
 }
 
+/** Captain still owes the owner after all shares are in. */
+export function settlementPending(data: Data, reservationId: string): boolean {
+  const payout = data.payouts.find((item) => item.reservationId === reservationId);
+  if (!payout || payout.status === "not_required" || payout.status === "paid") return false;
+  const settlement = data.payments.find((payment) => payment.reservationId === reservationId && payment.kind === "settlement");
+  if (settlement && (settlement.status === "paid" || settlement.status === "covered")) return false;
+  return payout.amountCents > 0;
+}
+
+export function reservationFullyPaid(data: Data, reservationId: string): boolean {
+  const reservation = data.reservations.find((item) => item.id === reservationId);
+  if (!reservation || reservation.status !== "confirmed") return false;
+  return !settlementPending(data, reservationId);
+}
+
+/** Same claim_expires_at from deposit through captain settlement. */
+export function expiresForClaimWindow(data: Data, reservation: Reservation, now: string): boolean {
+  if (!reservation.claimExpiresAt || reservation.claimExpiresAt > now) return false;
+  if (reservation.status === "claimed") return true;
+  if (reservation.status === "confirmed" && settlementPending(data, reservation.id)) return true;
+  return false;
+}
+
+export function claimClockApplies(data: Data, reservation: Reservation): boolean {
+  if (!reservation.claimExpiresAt) return false;
+  if (reservation.status === "claimed") return true;
+  if (reservation.status === "confirmed" && settlementPending(data, reservation.id)) return true;
+  return false;
+}
+
 /** Deposit stays with the owner. Paid shares are flagged for a manual refund. */
 export function failReservation(data: Data, reservation: Reservation, now: string) {
-  if (reservation.status !== "claimed") return false;
-  if (!reservation.claimExpiresAt || reservation.claimExpiresAt > now) return false;
+  if (!expiresForClaimWindow(data, reservation, now)) return false;
+  if (reservation.status !== "claimed" && reservation.status !== "confirmed") return false;
   reservation.status = "failed";
   reservation.failedAt = now;
   if (!data.penalties.some((penalty) => penalty.reservationId === reservation.id)) {
@@ -102,7 +132,7 @@ export function failReservation(data: Data, reservation: Reservation, now: strin
     kind: "failed_captain",
     audience: "captain",
     phone10: captain?.phone10 ?? null,
-    body: `La reta de ${name} no se completó a tiempo. El apartado de ${formatMXN(reservation.depositCents)} se queda como pena de la cancha. Las partes ya pagadas quedan para reembolso manual.`,
+    body: `La reta de ${name} no se liquidó a tiempo. El apartado de ${formatMXN(reservation.depositCents)} se queda como pena de la cancha. Las partes ya pagadas quedan para reembolso manual.`,
     createdAt: now,
   });
   const owner = ownerOf(data, reservation);
@@ -308,7 +338,7 @@ export function applyToState(
     return { data, result: "extra_payment" };
   }
 
-  if (reservation.status === "claimed" && reservation.claimExpiresAt && reservation.claimExpiresAt <= now) {
+  if (expiresForClaimWindow(data, reservation, now)) {
     failReservation(data, reservation, now);
   }
 

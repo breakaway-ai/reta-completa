@@ -276,9 +276,33 @@ describe("expiry and penalty", () => {
     expect(late.data.payments.find((item) => item.id === "s2")?.status).toBe("refund_due");
   });
 
-  it("no falla una reta que ya se confirmó", () => {
+  it("sí falla una reta confirmada si el cierre del capitán sigue pendiente", () => {
     const mid = applyToState(fixture(), incoming({ webhookId: "w1", transactionId: "T1" }), NOW, 3600);
     const done = applyToState(mid.data, incoming({ webhookId: "w2", transactionId: "T2" }), NOW, 3600);
+    expect(done.data.payouts[0]?.status).toBe("pending");
+    const after = expireDue(done.data, LATER);
+    expect(after.expiredIds).toEqual(["r1"]);
+    expect(after.data.reservations[0]?.status).toBe("failed");
+    expect(after.data.payments.find((item) => item.id === "s1")?.status).toBe("refund_due");
+  });
+
+  it("no falla una reta confirmada si el cierre no hacía falta", () => {
+    const data = fixture();
+    data.reservations[0]!.paymentMode = "direct";
+    data.reservations[0]!.depositCents = 50_000;
+    const mid = applyToState(data, incoming({ webhookId: "w1", transactionId: "T1" }), NOW, 3600);
+    const done = applyToState(mid.data, incoming({ webhookId: "w2", transactionId: "T2" }), NOW, 3600);
+    expect(done.data.payouts[0]?.status).toBe("not_required");
+    const after = expireDue(done.data, LATER);
+    expect(after.expiredIds).toEqual([]);
+    expect(after.data.reservations[0]?.status).toBe("confirmed");
+  });
+
+  it("no falla una reta confirmada si el capitán ya pagó el cierre", () => {
+    const mid = applyToState(fixture(), incoming({ webhookId: "w1", transactionId: "T1" }), NOW, 3600);
+    const done = applyToState(mid.data, incoming({ webhookId: "w2", transactionId: "T2" }), NOW, 3600);
+    done.data.payouts[0]!.status = "paid";
+    done.data.payouts[0]!.paidAt = NOW;
     const after = expireDue(done.data, LATER);
     expect(after.expiredIds).toEqual([]);
     expect(after.data.reservations[0]?.status).toBe("confirmed");

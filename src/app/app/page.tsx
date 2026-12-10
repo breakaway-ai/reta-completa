@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth/current";
 import { formatWhen } from "@/lib/domain/concept";
 import { formatMXN } from "@/lib/domain/money";
+import { reservationFullyPaid, settlementPending } from "@/lib/domain/apply";
 import { type Data, type Player, type User } from "@/lib/domain/model";
 import { snapshot } from "@/lib/service/read";
 import { HomeList, type HomeItem } from "./home-list";
@@ -36,6 +37,13 @@ export default async function AppHome() {
     const team = data.teams.find((item) => item.id === reta.teamId);
     const players = playersOf(data, reta.teamId);
     const past = isPast(reta.endsAt, reta.status);
+    const fullyPaid = reta.status === "confirmed" && reservationFullyPaid(data, reta.id);
+    const settleDue = reta.status === "confirmed" && settlementPending(data, reta.id);
+    const pastNote =
+      past && (reta.status === "failed" || reta.status === "cancelled")
+        ? "No se terminó de pagar y se canceló"
+        : null;
+    const statusTag = fullyPaid ? "Lista para jugar" : settleDue && !past ? "Falta el cierre" : null;
     if (reta.captainId === user.id) {
       items.push({
         id: reta.id,
@@ -51,6 +59,8 @@ export default async function AppHome() {
         }),
         shareLabel: null,
         payHref: null,
+        statusTag,
+        pastNote,
       });
       continue;
     }
@@ -67,8 +77,10 @@ export default async function AppHome() {
       court: team?.name ?? "",
       when: formatWhen(reta.startsAt),
       players: [],
-      shareLabel: share ? `${formatMXN(share.amountCents)} · ${paid ? "pagado" : "falta"}` : "Tu parte",
+      shareLabel: share ? `${formatMXN(share.amountCents)} · ${paid ? "Tu parte pagada" : "falta"}` : "Tu parte",
       payHref: share && !paid ? `/pagar/${share.id}` : null,
+      statusTag: fullyPaid ? "Pagada" : paid && !past ? "Tu parte lista" : null,
+      pastNote,
     });
   }
   return (
