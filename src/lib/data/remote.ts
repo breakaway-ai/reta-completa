@@ -685,6 +685,63 @@ export async function saveSentCharge(secret: string, row: Record<string, unknown
   }
 }
 
+export async function claimChargeResend(paymentId: string): Promise<
+  | { claimed: true; previousExpires: string | null }
+  | { claimed: false; reason: "paid" | "still_open" | "missing" }
+> {
+  const db = await sessionClient();
+  const { data, error } = await db.rpc("claim_charge_resend", { p_payment_id: paymentId });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+  const body = (data ?? {}) as { claimed?: boolean; reason?: string; previous?: string | null };
+  if (body.claimed) return { claimed: true, previousExpires: body.previous ?? null };
+  const reason = body.reason === "paid" || body.reason === "missing" ? body.reason : "still_open";
+  return { claimed: false, reason };
+}
+
+export async function releaseChargeResend(
+  paymentId: string,
+  previousExpires: string | null,
+  expectedTransactionId: string | null,
+): Promise<void> {
+  const db = await sessionClient();
+  const { error } = await db.rpc("release_charge_resend", {
+    p_payment_id: paymentId,
+    p_previous: previousExpires,
+    p_expected_transaction_id: expectedTransactionId,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+}
+
+export async function saveReplacedCharge(input: {
+  paymentId: string;
+  transactionId: string;
+  codiId: string | null;
+  numRef: string;
+  expiresAt: string;
+}): Promise<void> {
+  const db = await sessionClient();
+  const { error } = await db.rpc("save_replaced_charge", {
+    p_payment_id: input.paymentId,
+    p_transaction_id: input.transactionId,
+    p_codi_id: input.codiId,
+    p_num_ref: input.numRef,
+    p_expires_at: input.expiresAt,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+}
+
 export async function savePaymentQr(input: {
   paymentId: string;
   qrId: string;

@@ -7,7 +7,7 @@ import { releaseIfConflict, slotTaken } from "@/lib/domain/slot";
 import { splitShares } from "@/lib/domain/share";
 import { toPhone10 } from "@/lib/domain/phone";
 import { clabeView, mapCodiStatus, needsClabeRegistration, readBankAccountUpdate, type ClabeView } from "@/lib/pey/account";
-import { CHARGE_TTL_SECONDS, createPush, createQr, getBankAccount, getTransaction, PeyError, registerBankAccount } from "@/lib/pey/client";
+import { CHARGE_TTL_SECONDS, createPush, createQr, getBankAccount, getQrTransactions, getTransaction, PeyError, registerBankAccount, type PeyTransaction } from "@/lib/pey/client";
 import { eventForPaid, findPaidCharge, openCharges } from "@/lib/pey/reconcile";
 import { renderQr } from "@/lib/pey/qr-image";
 import { verifyPeyWebhook } from "@/lib/pey/webhook";
@@ -60,12 +60,43 @@ export function pushFailureMessage(error: unknown): string {
   return "No pudimos mandar la notificación a tu celular.";
 }
 
-export function paymentHint(payment: Pick<Payment, "status" | "peyTransactionId" | "qrImage">): string | null {
-  if (payment.qrImage || payment.status === "paid" || payment.status === "covered") return null;
+export function paymentHint(
+  payment: Pick<Payment, "status" | "peyTransactionId" | "qrImage" | "chargeExpiresAt">,
+  now = new Date().toISOString(),
+): string | null {
+  if (payment.status === "paid" || payment.status === "covered") return null;
+  if (qrStillShown(payment, now)) return null;
   if (!payment.peyTransactionId) {
     return "No pudimos mandar la notificación a tu celular. Genera el código y págala desde la app del banco.";
   }
+  if (payment.chargeExpiresAt && payment.chargeExpiresAt <= now) {
+    return "La notificación ya caducó. Reenvíala o paga con el código.";
+  }
   return "Te mandamos la notificación. Si no te llega, paga con el código.";
+}
+
+/** A code is only shown while its charge can still be paid. */
+export function qrStillShown(
+  payment: Pick<Payment, "qrImage" | "chargeExpiresAt">,
+  now = new Date().toISOString(),
+): boolean {
+  if (!payment.qrImage) return false;
+  if (payment.chargeExpiresAt && payment.chargeExpiresAt <= now) return false;
+  return true;
+}
+
+/**
+ * A new push is allowed only when no earlier charge can still be paid.
+ * A missing expiry plus a pey id counts as still open: we don't know that it died.
+ */
+export function replacementAllowed(
+  payment: Pick<Payment, "status" | "peyTransactionId" | "peyQrId" | "chargeExpiresAt">,
+  now: string,
+): "paid" | "still_open" | "ready" {
+  if (payment.status === "paid" || payment.status === "covered" || payment.status === "refund_due") return "paid";
+  const liveInstrument = Boolean(payment.peyTransactionId || payment.peyQrId);
+  if (liveInstrument && (!payment.chargeExpiresAt || payment.chargeExpiresAt > now)) return "still_open";
+  return "ready";
 }
 
 /** Registers the person's own CLABE. Charges still use the demo account when that env is set. */
@@ -257,15 +288,19 @@ export async function createReta(input: CreateRetaInput): Promise<string> {
   return id;
 }
 
-async function sendPayment(paymentId: string, phone10: string | null) {
+async function sendPayment(paymentId: string, phone10: string | null, opts?: { replaceExpired?: boolean }): Promise<boolean> {
   const snapshot = await withData((data) => {
     const payment = data.payments.find((item) => item.id === paymentId);
     if (!payment || payment.status === "paid" || payment.status === "covered" || payment.status === "refund_due") return null;
     return structuredClone(payment);
   });
-  if (!snapshot) return;
+  if (!snapshot) return false;
   const draft = structuredClone(snapshot);
   draft.numRef = snapshot.numRef || buildNumRef();
+  if (opts?.replaceExpired) {
+    draft.qrImage = null;
+    draft.qrString = null;
+  }
   try {
     if (!phone10) throw new PeyError(400, "NO_PHONE", "Falta el celular para la notificación.");
     await attachPush(draft, phone10);
@@ -295,7 +330,7 @@ async function sendPayment(paymentId: string, phone10: string | null) {
       id: attemptId,
       paymentId,
       transactionId: draft.peyTransactionId,
-      qrId: draft.peyQrId,
+      qrId: opts?.replaceExpired ? null : draft.peyQrId,
       numRef: draft.numRef,
       expiresAt: draft.chargeExpiresAt,
       createdAt: new Date().toISOString(),
@@ -310,6 +345,7 @@ async function sendPayment(paymentId: string, phone10: string | null) {
     payment.attempt = (payment.attempt ?? 0) + 1;
     payment.numRef = draft.numRef;
   });
+  return true;
 }
 
 export async function generatePaymentQr(paymentId: string) {
@@ -379,17 +415,121 @@ export async function generatePaymentQr(paymentId: string) {
   }
 }
 
-export async function resendCharge(paymentId: string) {
-  const phone = await withData((data) => {
+const RESEND_LOCK_SECONDS = 60;
+
+async function lookupUnpaid(payment: Payment): Promise<PeyTransaction | null> {
+  if (peyMode() !== "live") return null;
+  if (payment.peyTransactionId && !payment.peyTransactionId.startsWith("mock_")) {
+    const transaction = await getTransaction(payment.peyTransactionId);
+    if (transaction.status === "PAID") return transaction;
+  }
+  if (payment.peyQrId && !payment.peyQrId.startsWith("mock_")) {
+    const items = await getQrTransactions(payment.peyQrId);
+    return items.find((item) => item.status === "PAID") ?? null;
+  }
+  return null;
+}
+
+export async function resendCharge(paymentId: string): Promise<"resent" | "still_open" | "paid"> {
+  const now = new Date().toISOString();
+  const loaded = await withData((data) => {
     const payment = data.payments.find((item) => item.id === paymentId);
     if (!payment) return null;
-    if (payment.kind === "deposit") {
-      const reservation = data.reservations.find((item) => item.id === payment.reservationId);
-      return data.users.find((user) => user.id === reservation?.captainId)?.phone10 ?? null;
-    }
-    return data.players.find((player) => player.id === payment.playerId)?.phone10 ?? null;
+    const phone =
+      payment.kind === "deposit"
+        ? data.users.find((user) => user.id === data.reservations.find((item) => item.id === payment.reservationId)?.captainId)?.phone10 ?? null
+        : data.players.find((player) => player.id === payment.playerId)?.phone10 ?? null;
+    return { payment: structuredClone(payment), phone };
   });
-  await sendPayment(paymentId, phone);
+  if (!loaded) throw new AppError("No encontramos el cobro.");
+  const decision = replacementAllowed(loaded.payment, now);
+  if (decision === "paid") return "paid";
+  if (decision === "still_open") {
+    const hit = await lookupUnpaid(loaded.payment);
+    if (hit) {
+      await persistConfirmed(eventForPaid(loaded.payment, hit), now);
+      return "paid";
+    }
+    return "still_open";
+  }
+  const hit = await lookupUnpaid(loaded.payment);
+  if (hit) {
+    await persistConfirmed(eventForPaid(loaded.payment, hit), now);
+    return "paid";
+  }
+  if (dataMode() === "supabase") return resendOnSupabase(loaded.payment, loaded.phone);
+  return resendInMemory(paymentId, loaded.phone, loaded.payment.peyTransactionId, now);
+}
+
+async function resendInMemory(
+  paymentId: string,
+  phone: string | null,
+  previousTransactionId: string | null,
+  now: string,
+): Promise<"resent" | "still_open" | "paid"> {
+  const claimed = await withData((data) => {
+    const payment = data.payments.find((item) => item.id === paymentId);
+    if (!payment) return { ok: false as const, reason: "paid" as const, previousExpires: null, previousNumRef: null };
+    const gate = replacementAllowed(payment, new Date().toISOString());
+    if (gate !== "ready") return { ok: false as const, reason: gate, previousExpires: payment.chargeExpiresAt, previousNumRef: payment.numRef };
+    const previousExpires = payment.chargeExpiresAt;
+    const previousNumRef = payment.numRef;
+    payment.chargeExpiresAt = addSeconds(now, RESEND_LOCK_SECONDS);
+    payment.numRef = freshNumRef(data);
+    return { ok: true as const, previousExpires, previousNumRef };
+  });
+  if (!claimed.ok) return claimed.reason === "paid" ? "paid" : "still_open";
+  try {
+    const sent = await sendPayment(paymentId, phone, { replaceExpired: true });
+    return sent ? "resent" : "paid";
+  } catch (error) {
+    await withData((data) => {
+      const payment = data.payments.find((item) => item.id === paymentId);
+      if (!payment || payment.peyTransactionId !== previousTransactionId) return;
+      payment.chargeExpiresAt = claimed.previousExpires;
+      payment.numRef = claimed.previousNumRef;
+    });
+    throw error instanceof AppError ? error : new AppError(pushFailureMessage(error));
+  }
+}
+
+async function resendOnSupabase(payment: Payment, phone: string | null): Promise<"resent" | "still_open" | "paid"> {
+  const remote = await import("@/lib/data/remote");
+  const claim = await remote.claimChargeResend(payment.id);
+  if (!claim.claimed) {
+    if (claim.reason === "missing") throw new AppError("No encontramos el cobro.");
+    return claim.reason === "paid" ? "paid" : "still_open";
+  }
+  const draft = structuredClone(payment);
+  draft.numRef = buildNumRef();
+  draft.qrImage = null;
+  draft.qrString = null;
+  try {
+    const again = await lookupUnpaid(payment);
+    if (again) {
+      await remote.releaseChargeResend(payment.id, claim.previousExpires, payment.peyTransactionId);
+      await persistConfirmed(eventForPaid(payment, again), new Date().toISOString());
+      return "paid";
+    }
+    if (!phone) throw new PeyError(400, "NO_PHONE", "Falta el celular para la notificación.");
+    await attachPush(draft, phone);
+    if (!draft.peyTransactionId || !draft.chargeExpiresAt) throw new AppError("La notificación no se creó.");
+    await remote.saveReplacedCharge({
+      paymentId: payment.id,
+      transactionId: draft.peyTransactionId,
+      codiId: draft.peyCodiId,
+      numRef: draft.numRef,
+      expiresAt: draft.chargeExpiresAt,
+    });
+    return "resent";
+  } catch (error) {
+    try {
+      await remote.releaseChargeResend(payment.id, claim.previousExpires, payment.peyTransactionId);
+    } catch (releaseError) {
+      console.error("[reta] no se pudo soltar el reenvío", releaseError);
+    }
+    throw error instanceof AppError ? error : new AppError(pushFailureMessage(error));
+  }
 }
 
 function reconcileSecret(): string | null {
@@ -878,7 +1018,7 @@ export async function expireAndResend(): Promise<{ expired: string[]; resent: nu
       for (const id of expired) ensureAnnouncements(data, id, now);
     });
   }
-  const due: { paymentId: string; phone10: string }[] = [];
+  const due: { paymentId: string; phone10: string; previousExpires: string | null }[] = [];
   await withData(async (data) => {
     for (const reservation of data.reservations) {
       if (reservation.status !== "claimed") continue;
@@ -902,16 +1042,25 @@ export async function expireAndResend(): Promise<{ expired: string[]; resent: nu
       }
       const player = data.players.find((item) => item.id === payment.playerId);
       if (!player) continue;
+      const previousExpires = payment.chargeExpiresAt;
       payment.numRef = freshNumRef(data);
       payment.status = "pending";
-      due.push({ paymentId: payment.id, phone10: player.phone10 });
+      payment.chargeExpiresAt = addSeconds(now, RESEND_LOCK_SECONDS);
+      due.push({ paymentId: payment.id, phone10: player.phone10, previousExpires });
     }
   });
   for (const item of due) {
     try {
-      await sendPayment(item.paymentId, item.phone10);
+      await sendPayment(item.paymentId, item.phone10, { replaceExpired: true });
     } catch (error) {
       console.error(`[reta] reenvío falló ${item.paymentId}`, error);
+      await withData((data) => {
+        const payment = data.payments.find((row) => row.id === item.paymentId);
+        if (!payment || payment.status === "paid" || payment.status === "covered") return;
+        if (payment.chargeExpiresAt && payment.chargeExpiresAt > new Date().toISOString() && payment.status !== "sent") {
+          payment.chargeExpiresAt = item.previousExpires;
+        }
+      });
     }
   }
   const claimed = await withData((data) =>

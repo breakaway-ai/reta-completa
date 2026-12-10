@@ -13,7 +13,7 @@ export default async function DepositPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ codigo?: string }>;
+  searchParams: Promise<{ codigo?: string; aviso?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -41,6 +41,7 @@ export default async function DepositPage({
           title="Tu apartado"
           detail={bundle.court ? `Le cae a ${bundle.court.name}.` : "Le cae al dueño."}
           qrError={query.codigo === "mal"}
+          notice={query.aviso}
           centered
         />
       )}

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { accountCanReceive, outboundBankAccountId } from "@/lib/env";
 import { emptyData, type Data, type Payment } from "@/lib/domain/model";
 import { createPush, createQr, PeyError, setPeyFetcher } from "@/lib/pey/client";
-import { paymentHint, pushFailureMessage } from "@/lib/service/flow";
+import { paymentHint, pushFailureMessage, replacementAllowed } from "@/lib/service/flow";
 import { reconcileData } from "@/lib/pey/reconcile";
 import { chargeAmountCents } from "@/lib/env";
 import { openBankAccount } from "@/lib/service/flow";
@@ -232,7 +232,20 @@ describe("conciliación con pey", () => {
     });
     expect(qr.qrId).toBe("qr-live");
     expect(pushFailureMessage(new PeyError(400, "CREATE_CODI_PN_ERROR", "El teléfono no está registrado en Banxico"))).toMatch(/no está en CoDi/);
-    expect(paymentHint({ status: "expired", peyTransactionId: null, qrImage: null })).toMatch(/Genera el código/);
-    expect(paymentHint({ status: "sent", peyTransactionId: "tx", qrImage: null })).toMatch(/Te mandamos la notificación/);
+    expect(paymentHint({ status: "expired", peyTransactionId: null, qrImage: null, chargeExpiresAt: null })).toMatch(/Genera el código/);
+    expect(paymentHint({ status: "sent", peyTransactionId: "tx", qrImage: null, chargeExpiresAt: null })).toMatch(/Te mandamos la notificación/);
+    expect(paymentHint({ status: "sent", peyTransactionId: "tx", qrImage: null, chargeExpiresAt: "2020-01-01T00:00:00.000Z" })).toMatch(/ya caducó/);
+  });
+
+  it("no abre otro cobro mientras el anterior sigue vivo", () => {
+    const now = "2026-12-10T18:00:00.000Z";
+    const open = "2026-12-10T18:06:00.000Z";
+    const past = "2026-12-10T17:50:00.000Z";
+    expect(replacementAllowed({ status: "sent", peyTransactionId: "tx", peyQrId: null, chargeExpiresAt: open }, now)).toBe("still_open");
+    expect(replacementAllowed({ status: "sent", peyTransactionId: "tx", peyQrId: "qr", chargeExpiresAt: null }, now)).toBe("still_open");
+    expect(replacementAllowed({ status: "sent", peyTransactionId: "tx", peyQrId: null, chargeExpiresAt: past }, now)).toBe("ready");
+    expect(replacementAllowed({ status: "expired", peyTransactionId: null, peyQrId: null, chargeExpiresAt: null }, now)).toBe("ready");
+    expect(replacementAllowed({ status: "paid", peyTransactionId: "tx", peyQrId: null, chargeExpiresAt: past }, now)).toBe("paid");
+    expect(replacementAllowed({ status: "sent", peyTransactionId: null, peyQrId: "qr", chargeExpiresAt: open }, now)).toBe("still_open");
   });
 });

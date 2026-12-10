@@ -12,7 +12,7 @@ export default async function PlayerPayPage({
   searchParams,
 }: {
   params: Promise<{ paymentId: string }>;
-  searchParams: Promise<{ telefono?: string; codigo?: string }>;
+  searchParams: Promise<{ telefono?: string; codigo?: string; aviso?: string }>;
 }) {
   const { paymentId } = await params;
   const query = await searchParams;
@@ -54,6 +54,7 @@ export default async function PlayerPayPage({
             title={current.status === "paid" ? "Listo, tu parte ya cayó" : `Tu parte, ${player.name}`}
             detail="Paga con el código del banco. No necesitas otra cuenta."
             qrError={query.codigo === "mal"}
+            notice={query.aviso}
           />
         )}
       </main>

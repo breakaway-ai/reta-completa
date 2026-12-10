@@ -159,16 +159,30 @@ export async function generateQrAction(form: FormData) {
   redirect(back);
 }
 
+function withNotice(next: string, notice: string) {
+  const [path, query = ""] = next.split("?");
+  const params = new URLSearchParams(query);
+  params.set("aviso", notice);
+  const suffix = params.toString();
+  return suffix ? `${path}?${suffix}` : path;
+}
+
 export async function retryAction(form: FormData) {
   if (peyMode() !== "mock") await requireUser();
   const paymentId = String(form.get("paymentId") ?? "");
   const next = String(form.get("next") ?? "/app");
+  const back = next.startsWith("/") ? next : "/app";
+  let notice: string | null = null;
   try {
-    await resendCharge(paymentId);
+    const result = await resendCharge(paymentId);
+    if (result === "still_open") notice = "vigente";
+    else if (result === "resent") notice = "reenviada";
   } catch (error) {
     console.error(error);
+    const message = error instanceof Error ? error.message : "";
+    notice = /no está en CoDi|Banxico|registrad/i.test(message) ? "codi" : "mal";
   }
-  redirect(next);
+  redirect(notice ? withNotice(back, notice) : back);
 }
 
 export async function payoutAction(form: FormData) {
