@@ -108,6 +108,10 @@ function fixture(): Data {
     { id: "p1", name: "Ana", phone10: "5533333333", email: null, createdBy: "cap", createdAt: NOW },
     { id: "p2", name: "Luis", phone10: "5544444444", email: null, createdBy: "cap", createdAt: NOW },
   );
+  data.members.push(
+    { teamId: "t1", playerId: "p1" },
+    { teamId: "t1", playerId: "p2" },
+  );
   data.reservations.push(reservation());
   data.payments.push(
     payment({ id: "dep", kind: "deposit", status: "paid", peyTransactionId: "TD", payee: "owner" }),
@@ -229,12 +233,14 @@ describe("claim, confirm and payout", () => {
     expect(done.data.notices.some((item) => item.channel === "whatsapp" && item.audience === "captain")).toBe(true);
   });
 
-  it("en modo directo el payout no hace falta", () => {
+  it("en modo directo con apartado que cubre al capitán no hay cierre", () => {
     const data = fixture();
     data.reservations[0]!.paymentMode = "direct";
+    data.reservations[0]!.depositCents = 50_000;
     const mid = applyToState(data, incoming({ webhookId: "w1", transactionId: "T1" }), NOW, 3600);
     const done = applyToState(mid.data, incoming({ webhookId: "w2", transactionId: "T2" }), NOW, 3600);
     expect(done.data.payouts[0]?.status).toBe("not_required");
+    expect(done.data.payouts[0]?.amountCents).toBe(0);
   });
 
   it("la parte del capitán cubierta no se cobra y sí cuenta para cerrar", () => {

@@ -4,7 +4,7 @@ import { addSeconds, buildConcept, buildNumRef } from "@/lib/domain/concept";
 import { clabeLengthError, normalizeClabe } from "@/lib/domain/clabe";
 import type { Attempt, CodiStatus, Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
 import { releaseIfConflict, slotTaken } from "@/lib/domain/slot";
-import { rosterShares } from "@/lib/domain/share";
+import { ownerSettlementCents, rosterOtherCount, rosterShares, sharePayee } from "@/lib/domain/share";
 import { toPhone10 } from "@/lib/domain/phone";
 import { clabeView, mapCodiStatus, needsClabeRegistration, readBankAccountUpdate, type ClabeView } from "@/lib/pey/account";
 import { CHARGE_TTL_SECONDS, createPush, createQr, getBankAccount, getQrTransactions, getTransaction, PeyError, registerBankAccount, type PeyTransaction } from "@/lib/pey/client";
@@ -202,11 +202,11 @@ export async function createReta(input: CreateRetaInput): Promise<string> {
     const account = await saveCaptainClabe(input.captain.id, clabe, input.captain.name, input.captain);
     savedStatus = account.codiStatus;
   }
-  if (input.paymentMode === "captain" && peyMode() === "live" && !accountCanReceive(savedStatus)) {
+  if (input.paymentMode === "captain" && savedStatus !== "active") {
     throw new AppError(
       savedStatus === "error"
         ? "Tu CLABE no pasó la revisión del banco. Cámbiala en Perfil."
-        : "Tu cuenta todavía no puede recibir las partes. Puede tardar unos días en activarse.",
+        : "Tu cuenta todavía está en revisión. Elige que le paguen al dueño o espera a que active tu CLABE.",
     );
   }
   await withData((data) => {
@@ -652,7 +652,7 @@ function contextAsData(context: import("@/lib/data/remote").ChargeContext): Data
         passwordSalt: null,
         clabe: null,
         peyBankAccountId: context.captain.peyBankAccountId,
-        codiStatus: "pending",
+        codiStatus: context.captain.codiStatus,
         createdAt: now,
       },
       {
@@ -717,7 +717,7 @@ function contextAsData(context: import("@/lib/data/remote").ChargeContext): Data
       id: payment.id,
       reservationId: context.reservation.id,
       playerId: payment.playerId,
-      kind: payment.kind === "deposit" ? "deposit" : "share",
+      kind: payment.kind === "deposit" ? "deposit" : payment.kind === "settlement" ? "settlement" : "share",
       amountCents: payment.amountCents,
       chargeCents: payment.amountCents,
       status: payment.status as Payment["status"],
@@ -750,6 +750,98 @@ async function afterConfirmed(applied: { result: FlowResult; reservationId: stri
   if (!applied.reservationId) return;
   await announceReservation(applied.reservationId, now);
   if (applied.result === "deposit_claimed") await issueShares(applied.reservationId);
+  if (applied.result === "confirmed") await issueSettlement(applied.reservationId);
+}
+
+export async function issueSettlement(reservationId: string): Promise<void> {
+  let settlementId = "";
+  let captainPhone: string | null = null;
+  await withData((data) => {
+    const reservation = data.reservations.find((item) => item.id === reservationId);
+    if (!reservation || reservation.status !== "confirmed") return;
+    const captain = data.users.find((user) => user.id === reservation.captainId);
+    const court = data.courts.find((item) => item.id === reservation.courtId);
+    const team = data.teams.find((item) => item.id === reservation.teamId);
+    if (!captain || !court) return;
+    const members = data.members.filter((member) => member.teamId === reservation.teamId);
+    const players = members
+      .map((member) => data.players.find((player) => player.id === member.playerId))
+      .filter((player): player is NonNullable<typeof player> => !!player);
+    const shares = data.payments.filter((payment) => payment.reservationId === reservationId && payment.kind === "share");
+    const amount = ownerSettlementCents(
+      reservation.totalCents,
+      reservation.depositCents,
+      rosterOtherCount(
+        players,
+        captain.phone10,
+        shares.length,
+        shares.filter((payment) => payment.status === "covered").length,
+        reservation.playerCount,
+      ),
+      reservation.paymentMode,
+      captain.codiStatus,
+    );
+    const name = team?.name ?? "Reta";
+    let payout = data.payouts.find((item) => item.reservationId === reservationId);
+    if (!payout) {
+      payout = {
+        id: `pay_${reservationId}`,
+        reservationId,
+        amountCents: amount,
+        reference: name,
+        payeeClabe: court.clabe,
+        status: amount <= 0 ? "not_required" : "pending",
+        createdAt: new Date().toISOString(),
+        paidAt: null,
+      };
+      data.payouts.push(payout);
+    } else {
+      payout.amountCents = amount;
+      if (amount <= 0 && payout.status === "pending") payout.status = "not_required";
+    }
+    if (amount <= 0 || payout.status === "paid" || payout.status === "not_required") return;
+    const existing = data.payments.find((payment) => payment.reservationId === reservationId && payment.kind === "settlement");
+    if (existing) {
+      if (existing.status !== "paid" && existing.status !== "covered") {
+        settlementId = existing.id;
+        captainPhone = captain.phone10;
+      }
+      return;
+    }
+    settlementId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    data.payments.push({
+      id: settlementId,
+      reservationId,
+      playerId: null,
+      kind: "settlement",
+      amountCents: amount,
+      chargeCents: chargeAmountCents(amount),
+      status: "pending",
+      payee: "owner",
+      numRef: freshNumRef(data),
+      concept: buildConcept(reservation.startsAt, name),
+      peyTransactionId: null,
+      peyCodiId: null,
+      peyQrId: null,
+      qrString: null,
+      qrImage: null,
+      bankAccountId: outboundBankAccountId(court.peyBankAccountId) ?? null,
+      payerClabe: null,
+      trackingKey: null,
+      datePaid: null,
+      chargeExpiresAt: null,
+      attempt: 0,
+      createdAt: now,
+    });
+    captainPhone = captain.phone10;
+  });
+  if (!settlementId) return;
+  try {
+    await sendPayment(settlementId, captainPhone);
+  } catch (error) {
+    console.error(`[reta] el cierre no salió a la primera en ${reservationId}`, error);
+  }
 }
 
 export async function reconcileReservation(reservationId: string): Promise<void> {
@@ -793,7 +885,7 @@ async function issueSharesViaSecret(reservationId: string, secret: string) {
   const remote = await import("@/lib/data/remote");
   const context = await remote.chargeContext(secret, reservationId);
   if (context.reservation.status !== "claimed") return;
-  const payee = context.reservation.paymentMode === "direct" ? "owner" : "captain";
+  const payee = sharePayee(context.reservation.paymentMode, context.captain.codiStatus ?? "pending");
   const bank =
     outboundBankAccountId(payee === "owner" ? context.court.peyBankAccountId : context.captain.peyBankAccountId) ?? null;
   if (context.shares.length === 0) {
@@ -840,9 +932,9 @@ async function issueSharesInSession(reservationId: string): Promise<void> {
       .filter((player): player is NonNullable<typeof player> => !!player);
     const assigned = rosterShares(reservation.totalCents, reservation.depositCents, players, captain?.phone10 ?? null);
     const concept = buildConcept(reservation.startsAt, team?.name ?? "Reta");
+    const payee = sharePayee(reservation.paymentMode, captain?.codiStatus ?? "pending");
     assigned.forEach(({ player, amountCents, covered }) => {
       const paymentId = crypto.randomUUID();
-      const payee = reservation.paymentMode === "direct" ? "owner" : "captain";
       data.payments.push({
         id: paymentId,
         reservationId,
@@ -1082,23 +1174,14 @@ export async function prepareReservation(id: string) {
   } catch (error) {
     console.error("[reta] no se pudo preparar la reta", error);
   }
+  try {
+    await issueSettlement(id);
+  } catch (error) {
+    console.error("[reta] no se pudo armar el cierre", error);
+  }
   return withData((data) => {
     const reservation = data.reservations.find((item) => item.id === id) ?? null;
     return reservation ? structuredClone(reservation) : null;
-  });
-}
-
-export async function markPayoutPaid(reservationId: string, userId: string) {
-  await withData((data) => {
-    const reservation = data.reservations.find((item) => item.id === reservationId);
-    const court = reservation ? data.courts.find((item) => item.id === reservation.courtId) : null;
-    if (!reservation || (reservation.captainId !== userId && court?.ownerId !== userId)) {
-      throw new AppError("No puedes actualizar ese pago.");
-    }
-    const payout = data.payouts.find((item) => item.reservationId === reservationId);
-    if (!payout || payout.status === "not_required") return;
-    payout.status = "paid";
-    payout.paidAt = new Date().toISOString();
   });
 }
 

@@ -19,7 +19,19 @@ export default async function NuevaRetaPage() {
       <h1 className="font-display text-4xl font-semibold text-tinta">Arma la hora</h1>
       <p className="text-tinta">Toca una cancha. El precio ya viene puesto. Tú nomás eliges la hora y a la banda.</p>
       {courts.length === 0 ? <p className="text-tinta">Todavía no hay canchas cargadas.</p> : null}
-      <CreateRetaForm courts={courts} reservations={reservations} clabe={user.clabe} phone={user.phone10} />
+      <CreateRetaForm
+        courts={courts}
+        reservations={reservations}
+        clabe={user.clabe}
+        phone={user.phone10}
+        codiStatus={user.codiStatus}
+        ownerByCourtId={Object.fromEntries(
+          courts.map((court) => [
+            court.id,
+            data.users.find((item) => item.id === court.ownerId)?.name ?? "el dueño",
+          ]),
+        )}
+      />
     </main>
   );
 }

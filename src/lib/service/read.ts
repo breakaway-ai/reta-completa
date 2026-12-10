@@ -35,6 +35,7 @@ export function reservationBundle(data: Awaited<ReturnType<typeof readData>>, re
     players,
     payments,
     deposit: payments.find((payment) => payment.kind === "deposit") ?? null,
+    settlement: payments.find((payment) => payment.kind === "settlement") ?? null,
     payout: data.payouts.find((payout) => payout.reservationId === reservation.id) ?? null,
     penalty: data.penalties.find((penalty) => penalty.reservationId === reservation.id) ?? null,
     notices: data.notices.filter((notice) => notice.reservationId === reservation.id && notice.channel === "in_app"),

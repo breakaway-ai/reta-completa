@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captainBill, paymentTimeline, splitShares } from "./share";
+import { captainBill, ownerSettlementCents, paymentTimeline, sharePayee, splitShares } from "./share";
 
 describe("splitShares", () => {
   it("con $550, apartado de $180 y Santiago, cada quien paga $275", () => {
@@ -40,6 +40,19 @@ describe("splitShares", () => {
     expect(() => splitShares(100, 100, 3)).toThrow(/menor/);
     expect(() => splitShares(100, 0, 3)).toThrow(/apartado/);
     expect(() => splitShares(100, 10, 31)).toThrow(/30/);
+  });
+});
+
+describe("modo de pago y cierre al dueño", () => {
+  it("básquet: directo o capitán sin CLABE activa cobra 200 al capitán", () => {
+    expect(ownerSettlementCents(90_000, 25_000, 1, "direct", "pending")).toBe(20_000);
+    expect(ownerSettlementCents(90_000, 25_000, 1, "captain", "pending")).toBe(20_000);
+    expect(sharePayee("captain", "pending")).toBe("owner");
+  });
+
+  it("capitán verificado cobra el resto de la cancha al dueño", () => {
+    expect(ownerSettlementCents(90_000, 25_000, 1, "captain", "active")).toBe(65_000);
+    expect(sharePayee("captain", "active")).toBe("captain");
   });
 });
 

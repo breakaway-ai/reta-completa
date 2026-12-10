@@ -99,7 +99,7 @@ function mapPayment(row: Record<string, unknown>): Payment {
     id: String(row.id),
     reservationId: String(row.reservation_id),
     playerId: (row.player_id as string | null) ?? null,
-    kind: row.kind === "deposit" ? "deposit" : "share",
+    kind: row.kind === "deposit" ? "deposit" : row.kind === "settlement" ? "settlement" : "share",
     amountCents: Number(row.amount_cents),
     chargeCents: Number(row.charge_cents),
     status: asStatus(row.status, "pending"),
@@ -644,7 +644,7 @@ export type ChargeContext = {
     courtId: string;
   };
   teamName: string;
-  captain: { id: string; name: string; phone10: string | null; peyBankAccountId: string | null };
+  captain: { id: string; name: string; phone10: string | null; peyBankAccountId: string | null; codiStatus: "pending" | "active" | "error" };
   owner: { id: string; name: string; phone10: string | null };
   court: { id: string; name: string; clabe: string; peyBankAccountId: string | null };
   players: { id: string; name: string; phone10: string; email: string | null }[];

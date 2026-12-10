@@ -1,5 +1,6 @@
 import { formatMXN } from "./money";
 import type { Data, FlowResult, IncomingPayment, Notice, Payment, Reservation } from "./model";
+import { ownerSettlementCents, rosterOtherCount } from "./share";
 
 const PAYMENT_TYPES = new Set(["codi.pn.payment_received", "codi.qr.payment_received"]);
 const SETTLED = new Set(["paid", "covered", "refund_due"]);
@@ -136,6 +137,38 @@ export function expireDue(input: Data, now: string): { data: Data; expiredIds: s
   return { data, expiredIds };
 }
 
+function reservationPlayers(data: Data, reservation: Reservation) {
+  const members = data.members.filter((member) => member.teamId === reservation.teamId);
+  return members
+    .map((member) => data.players.find((player) => player.id === member.playerId))
+    .filter((player): player is NonNullable<typeof player> => !!player);
+}
+
+function otherPlayerCount(data: Data, reservation: Reservation): number {
+  const captain = captainOf(data, reservation);
+  const players = reservationPlayers(data, reservation);
+  const shares = data.payments.filter((payment) => payment.reservationId === reservation.id && payment.kind === "share");
+  return rosterOtherCount(
+    players,
+    captain?.phone10 ?? null,
+    shares.length,
+    shares.filter((payment) => payment.status === "covered").length,
+    reservation.playerCount,
+  );
+}
+
+function settlementCentsFor(data: Data, reservation: Reservation): number {
+  const captain = captainOf(data, reservation);
+  const others = otherPlayerCount(data, reservation);
+  return ownerSettlementCents(
+    reservation.totalCents,
+    reservation.depositCents,
+    others,
+    reservation.paymentMode,
+    captain?.codiStatus ?? "pending",
+  );
+}
+
 function confirmReservation(data: Data, reservation: Reservation, now: string): boolean {
   if (reservation.status !== "claimed") return false;
   if (!reservation.claimExpiresAt || reservation.claimExpiresAt <= now) return false;
@@ -146,28 +179,44 @@ function confirmReservation(data: Data, reservation: Reservation, now: string): 
   reservation.confirmedAt = now;
   const court = courtOf(data, reservation);
   const name = teamName(data, reservation);
-  if (!data.payouts.some((payout) => payout.reservationId === reservation.id)) {
+  const captain = captainOf(data, reservation);
+  const owner = ownerOf(data, reservation);
+  const settlement = settlementCentsFor(data, reservation);
+  const payout = data.payouts.find((item) => item.reservationId === reservation.id);
+  if (payout) {
+    payout.amountCents = settlement;
+    if (settlement <= 0 && payout.status === "pending") {
+      payout.status = "not_required";
+    }
+  } else {
     data.payouts.push({
       id: `pay_${reservation.id}`,
       reservationId: reservation.id,
-      amountCents: reservation.totalCents - reservation.depositCents,
+      amountCents: settlement,
       reference: name,
       payeeClabe: court?.clabe ?? "",
-      status: reservation.paymentMode === "direct" ? "not_required" : "pending",
+      status: settlement <= 0 ? "not_required" : "pending",
       createdAt: now,
       paidAt: null,
     });
   }
-  const captain = captainOf(data, reservation);
-  const owner = ownerOf(data, reservation);
-  const rest = formatMXN(reservation.totalCents - reservation.depositCents);
-  if (reservation.paymentMode === "captain") {
+  const rest = formatMXN(settlement);
+  const ownerName = owner?.name ?? "el dueño";
+  if (settlement > 0) {
     notify(data, {
       reservationId: reservation.id,
       kind: "confirmed_captain",
       audience: "captain",
       phone10: captain?.phone10 ?? null,
-      body: `Reta completa. Transfiere ${rest} a la CLABE ${court?.clabe ?? "del dueño"} con la referencia «${name}».`,
+      body: `Reta completa. Te mandamos un CoDi por ${rest} para ${ownerName}. Así cierras lo que falta de la cancha.`,
+      createdAt: now,
+    });
+    notify(data, {
+      reservationId: reservation.id,
+      kind: "confirmed_owner",
+      audience: "owner",
+      phone10: owner?.phone10 ?? null,
+      body: `${name} quedó confirmada. El capitán paga ${rest} por CoDi para cerrar la renta.`,
       createdAt: now,
     });
   } else {
@@ -179,18 +228,15 @@ function confirmReservation(data: Data, reservation: Reservation, now: string): 
       body: `Reta completa. El dueño ya recibió el apartado y las partes. Nos vemos en ${name}.`,
       createdAt: now,
     });
+    notify(data, {
+      reservationId: reservation.id,
+      kind: "confirmed_owner",
+      audience: "owner",
+      phone10: owner?.phone10 ?? null,
+      body: `${name} quedó confirmada. Apartado y partes ya cayeron en tu cuenta.`,
+      createdAt: now,
+    });
   }
-  notify(data, {
-    reservationId: reservation.id,
-    kind: "confirmed_owner",
-    audience: "owner",
-    phone10: owner?.phone10 ?? null,
-    body:
-      reservation.paymentMode === "captain"
-        ? `${name} quedó confirmada. El apartado ya está en tu cuenta. El capitán te debe ${rest} con esa referencia.`
-        : `${name} quedó confirmada. Apartado y partes ya cayeron en tu cuenta.`,
-    createdAt: now,
-  });
   for (const payment of shares) {
     notify(data, {
       reservationId: reservation.id,
@@ -309,6 +355,16 @@ export function applyToState(
     return { data, result: "confirmed" };
   }
 
+  if (payment.kind === "settlement" && reservation.status === "confirmed") {
+    const payout = data.payouts.find((item) => item.reservationId === reservation.id);
+    if (payout && payout.status === "pending") {
+      payout.status = "paid";
+      payout.paidAt = now;
+    }
+    note(data, incoming.webhookId, "settlement_paid");
+    return { data, result: "settlement_paid" };
+  }
+
   note(data, incoming.webhookId, "paid");
   return { data, result: "paid" };
 }
@@ -332,29 +388,44 @@ export function ensureAnnouncements(data: Data, reservationId: string, now: stri
     });
   }
   if (reservation.status === "confirmed") {
-    const rest = formatMXN(reservation.totalCents - reservation.depositCents);
-    notify(data, {
-      reservationId,
-      kind: "confirmed_captain",
-      audience: "captain",
-      phone10: captain?.phone10 ?? null,
-      body:
-        reservation.paymentMode === "captain"
-          ? `Reta completa. Transfiere ${rest} a la CLABE ${court?.clabe ?? "del dueño"} con la referencia «${name}».`
-          : `Reta completa. El dueño ya recibió el apartado y las partes.`,
-      createdAt: now,
-    });
-    notify(data, {
-      reservationId,
-      kind: "confirmed_owner",
-      audience: "owner",
-      phone10: owner?.phone10 ?? null,
-      body:
-        reservation.paymentMode === "captain"
-          ? `${name} quedó confirmada. El apartado ya está en tu cuenta. El capitán te debe ${rest} con esa referencia.`
-          : `${name} quedó confirmada. Apartado y partes ya cayeron en tu cuenta.`,
-      createdAt: now,
-    });
+    const settlement = settlementCentsFor(data, reservation);
+    const rest = formatMXN(settlement);
+    const ownerName = owner?.name ?? "el dueño";
+    if (settlement > 0) {
+      notify(data, {
+        reservationId,
+        kind: "confirmed_captain",
+        audience: "captain",
+        phone10: captain?.phone10 ?? null,
+        body: `Reta completa. Te mandamos un CoDi por ${rest} para ${ownerName}. Así cierras lo que falta de la cancha.`,
+        createdAt: now,
+      });
+      notify(data, {
+        reservationId,
+        kind: "confirmed_owner",
+        audience: "owner",
+        phone10: owner?.phone10 ?? null,
+        body: `${name} quedó confirmada. El capitán paga ${rest} por CoDi para cerrar la renta.`,
+        createdAt: now,
+      });
+    } else {
+      notify(data, {
+        reservationId,
+        kind: "confirmed_captain",
+        audience: "captain",
+        phone10: captain?.phone10 ?? null,
+        body: `Reta completa. El dueño ya recibió el apartado y las partes.`,
+        createdAt: now,
+      });
+      notify(data, {
+        reservationId,
+        kind: "confirmed_owner",
+        audience: "owner",
+        phone10: owner?.phone10 ?? null,
+        body: `${name} quedó confirmada. Apartado y partes ya cayeron en tu cuenta.`,
+        createdAt: now,
+      });
+    }
   }
   if (reservation.status === "failed") {
     notify(data, {

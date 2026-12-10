@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { requireRole, requireUser } from "@/lib/auth/current";
 import { cdmxInputToIso } from "@/lib/domain/concept";
 import { pesosInputToCents } from "@/lib/domain/money";
-import { paymentMode, peyMode } from "@/lib/env";
+import { peyMode } from "@/lib/env";
+import { captainCanCollectShares } from "@/lib/domain/share";
+import type { PayMode } from "@/lib/domain/model";
 import { clabeLengthError, normalizeClabe } from "@/lib/domain/clabe";
 import { toPhone10 } from "@/lib/domain/phone";
 import {
@@ -15,7 +17,6 @@ import {
   generatePaymentQr,
   isSport,
   saveCaptainClabe,
-  markPayoutPaid,
   parseRoster,
   resendCharge,
   simulatePayment,
@@ -47,6 +48,11 @@ export async function createRetaAction(_prev: FormState, form: FormData): Promis
     const clabeField = String(form.get("clabe") ?? "");
     const tooLong = clabeLengthError(clabeField);
     if (tooLong) return { error: tooLong };
+    const modeRaw = String(form.get("paymentMode") ?? "direct");
+    const paymentMode: PayMode = modeRaw === "captain" ? "captain" : "direct";
+    if (paymentMode === "captain" && !captainCanCollectShares(captain.codiStatus)) {
+      return { error: "Tu cuenta todavía está en revisión. Elige que le paguen al dueño." };
+    }
     const id = await createReta({
       captain: { ...captain, phone10: phone },
       courtId: court.id,
@@ -55,7 +61,7 @@ export async function createRetaAction(_prev: FormState, form: FormData): Promis
       depositCents: court.depositCents,
       teamName: String(form.get("teamName") ?? ""),
       players: parseRoster(names, phones, emails),
-      paymentMode: "captain",
+      paymentMode,
       captainClabe: String(form.get("clabe") ?? "").trim() || captain.clabe || "",
     });
     redirect(`/app/retas/${id}/deposito`);
@@ -202,13 +208,6 @@ export async function sendChargeAction(form: FormData) {
   redirect(notice ? withNotice(`/pagar/${paymentId}`, notice) : back);
 }
 
-export async function payoutAction(form: FormData) {
-  const user = await requireUser();
-  const reservationId = String(form.get("reservationId") ?? "");
-  await markPayoutPaid(reservationId, user.id);
-  redirect(String(form.get("next") ?? `/app/retas/${reservationId}/resultado`));
-}
-
 export async function cancelAction(form: FormData) {
   const user = await requireRole("captain");
   const reservationId = String(form.get("reservationId") ?? "");
@@ -216,6 +215,3 @@ export async function cancelAction(form: FormData) {
   redirect("/app/retas");
 }
 
-export async function modeDefault() {
-  return paymentMode();
-}
