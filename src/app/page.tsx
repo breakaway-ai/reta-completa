@@ -37,8 +37,9 @@ export default function Landing() {
               <h1 data-hero className="font-display text-hero mt-3 font-semibold tracking-tight">
                 La cancha se aparta cuando el equipo paga.
               </h1>
-              <p data-hero className="mx-auto mt-4 max-w-[42ch] text-lg text-crema/85">
-                Reta Completa arma el partido y parte el pago. Quien reserva ya no paga todo ni persigue a cada amigo.
+              <p data-hero className="mx-auto mt-4 max-w-[46ch] text-lg text-crema/85">
+                Cada cobro CoDi mueve la reserva: el apartado aparta la hora, los pagos de tus amigos marcan quién ya pagó y el último genera
+                el cierre del capitán.
               </p>
               <div data-hero className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <a href="#partir" className="btn btn-sol btn-on-pitch btn-lg">
@@ -103,9 +104,9 @@ export default function Landing() {
                   ["memo", "Crea tu cuenta con tu correo."],
                   ["stadium", "Elige cancha y horario. El precio ya viene en la cancha."],
                   ["people", "Anota a tus amigos."],
-                  ["coin", "Pagas el apartado. Va directo a la cancha y sostiene la hora."],
-                  ["phone", "A cada amigo le llega un cobro CoDi en su celular y paga su parte directo a la cancha."],
-                  ["bank", "Cuando todos pagaron, el capitán le paga a la cancha lo que le falta de su parte."],
+                  ["coin", "Pagas el apartado con CoDi. En cuanto se paga, la hora queda apartada en automático."],
+                  ["phone", "A cada amigo le llega su cobro CoDi al celular, directo a la cancha. Cuando paga, la app lo marca sola."],
+                  ["bank", "Cuando cae el último pago, la app genera el cobro CoDi de cierre y el capitán le paga a la cancha lo que le falta de su parte."],
                 ] as const
               ).map(([icon, text], index) => (
                 <li key={text} className="grid grid-cols-[auto_1fr] items-center gap-3 py-4">
@@ -133,7 +134,7 @@ export default function Landing() {
                 [
                   ["check", "Nadie persigue los pagos."],
                   ["people", "Todos ven quién ya pagó."],
-                  ["coin", "La cancha recibe su apartado."],
+                  ["coin", "El apartado con CoDi aparta la hora en automático."],
                   ["handshake", "Cada quien paga su parte a la cancha."],
                 ] as const
               ).map(([icon, text]) => (
