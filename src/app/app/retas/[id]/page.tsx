@@ -57,8 +57,8 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
                 {paid ? <PaidMark /> : <Emoji name="hourglass" alt="" size={32} />}
                 <span className="min-w-0">
                   <span className="block font-bold">{player.name}</span>
-                  <span className="text-sm text-tinta">{formatPhone(player.phone10)}</span>
-                  {share ? <span className="text-sm font-bold text-tinta">{formatMXN(share.amountCents)}</span> : null}
+                  <span className="block text-sm text-tinta">{formatPhone(player.phone10)}</span>
+                  {share ? <span className="block text-sm font-bold text-tinta">{formatMXN(share.amountCents)}</span> : null}
                 </span>
               </span>
               <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold ${paid ? "bg-[#E7F6EA] text-tinta" : "bg-[#FFF6CC] text-tinta"}`}>
