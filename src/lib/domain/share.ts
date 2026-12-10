@@ -1,9 +1,66 @@
 /**
- * Splits (total - deposit) across the roster.
- * Remainder centavos go to the earliest players so the parts sum exactly.
- * The deposit is a hold paid to the owner, not one of these parts.
+ * Everyone playing pays the same share of the court total, captain included.
+ * `otherPlayers` is the rest of the roster. The captain is one more person and is not charged here.
+ * Remainder cents go to the earliest teammates, then to the captain, so the parts sum to the total.
  */
-export function splitShares(totalCents: number, depositCents: number, playerCount: number): number[] {
+export function splitShares(totalCents: number, depositCents: number, otherPlayers: number): number[] {
+  assertCourt(totalCents, depositCents);
+  if (!Number.isInteger(otherPlayers) || otherPlayers < 0 || otherPlayers > 30) {
+    throw new Error("La banda puede tener hasta 30 compañeros.");
+  }
+  const people = otherPlayers + 1;
+  const base = Math.floor(totalCents / people);
+  const extra = totalCents % people;
+  if (base < 1) {
+    throw new Error("La parte de cada quien quedaría en cero. Revisa el costo de la cancha.");
+  }
+  return Array.from({ length: otherPlayers }, (_, index) => base + (index < extra ? 1 : 0));
+}
+
+export type CaptainBill = {
+  people: number;
+  playerShares: number[];
+  captainShareCents: number;
+  courtRemainderCents: number;
+  captainAddsCents: number;
+  captainKeepsCents: number;
+};
+
+/** What each teammate pays the captain, and how the captain settles the court. */
+export function captainBill(totalCents: number, depositCents: number, otherPlayers: number): CaptainBill {
+  const playerShares = splitShares(totalCents, depositCents, otherPlayers);
+  const playerSum = playerShares.reduce((sum, part) => sum + part, 0);
+  const courtRemainderCents = totalCents - depositCents;
+  return {
+    people: otherPlayers + 1,
+    playerShares,
+    captainShareCents: totalCents - playerSum,
+    courtRemainderCents,
+    captainAddsCents: Math.max(0, courtRemainderCents - playerSum),
+    captainKeepsCents: Math.max(0, playerSum - courtRemainderCents),
+  };
+}
+
+export function rosterShares<T extends { phone10: string }>(
+  totalCents: number,
+  depositCents: number,
+  players: T[],
+  captainPhone: string | null,
+): { player: T; amountCents: number; covered: boolean }[] {
+  const others = players.filter((player) => !captainPhone || player.phone10 !== captainPhone);
+  const bill = captainBill(totalCents, depositCents, others.length);
+  let index = 0;
+  return players.map((player) => {
+    if (captainPhone && player.phone10 === captainPhone) {
+      return { player, amountCents: bill.captainShareCents, covered: true };
+    }
+    const amountCents = bill.playerShares[index] ?? 0;
+    index += 1;
+    return { player, amountCents, covered: false };
+  });
+}
+
+function assertCourt(totalCents: number, depositCents: number) {
   if (!Number.isInteger(totalCents) || totalCents <= 0) {
     throw new Error("El costo de la cancha tiene que ser mayor a cero.");
   }
@@ -13,16 +70,6 @@ export function splitShares(totalCents: number, depositCents: number, playerCoun
   if (depositCents >= totalCents) {
     throw new Error("El apartado tiene que ser menor que el costo de la cancha.");
   }
-  if (!Number.isInteger(playerCount) || playerCount < 1 || playerCount > 30) {
-    throw new Error("El equipo necesita entre 1 y 30 jugadores.");
-  }
-  const remainderPool = totalCents - depositCents;
-  const base = Math.floor(remainderPool / playerCount);
-  const extra = remainderPool % playerCount;
-  if (base < 1) {
-    throw new Error("La parte de cada jugador quedaría en cero. Sube el costo o baja el apartado.");
-  }
-  return Array.from({ length: playerCount }, (_, index) => base + (index < extra ? 1 : 0));
 }
 
 /**

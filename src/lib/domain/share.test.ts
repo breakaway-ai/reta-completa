@@ -1,21 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { paymentTimeline, splitShares } from "./share";
+import { captainBill, paymentTimeline, splitShares } from "./share";
 
 describe("splitShares", () => {
-  it("reparte el resto en partes que suman exacto", () => {
-    const parts = splitShares(100_000, 20_000, 3);
-    expect(parts).toEqual([26_667, 26_667, 26_666]);
-    expect(parts.reduce((sum, part) => sum + part, 0)).toBe(80_000);
+  it("con $550, apartado de $180 y Santiago, cada quien paga $275", () => {
+    const bill = captainBill(55_000, 18_000, 1);
+    expect(bill.people).toBe(2);
+    expect(bill.playerShares).toEqual([27_500]);
+    expect(bill.captainShareCents).toBe(27_500);
+    expect(bill.courtRemainderCents).toBe(37_000);
+    expect(bill.captainAddsCents).toBe(9_500);
+    expect(bill.captainKeepsCents).toBe(0);
+    expect(18_000 + bill.captainAddsCents).toBe(bill.captainShareCents);
+  });
+
+  it("si el apartado es mayor que la parte, el capitán se queda la diferencia", () => {
+    const bill = captainBill(55_000, 30_000, 1);
+    expect(bill.playerShares).toEqual([27_500]);
+    expect(bill.captainKeepsCents).toBe(2_500);
+    expect(bill.captainAddsCents).toBe(0);
+    expect(bill.courtRemainderCents).toBe(25_000);
+    expect(30_000 - bill.captainKeepsCents).toBe(bill.captainShareCents);
+  });
+
+  it("reparte los centavos para que todas las partes sumen el total", () => {
+    const parts = splitShares(100, 20, 2);
+    const captain = 100 - parts.reduce((sum, part) => sum + part, 0);
+    expect(parts).toEqual([34, 33]);
+    expect(captain).toBe(33);
+    expect(parts.reduce((sum, part) => sum + part, 0) + captain).toBe(100);
   });
 
   it("parte parejo cuando no hay residuo", () => {
-    expect(splitShares(1_000, 100, 3)).toEqual([300, 300, 300]);
+    const bill = captainBill(1_000, 100, 3);
+    expect(bill.playerShares).toEqual([250, 250, 250]);
+    expect(bill.captainShareCents).toBe(250);
   });
 
-  it("rechaza apartado igual o mayor al costo, y equipos vacíos", () => {
+  it("rechaza apartado igual o mayor al costo, y bandas enormes", () => {
     expect(() => splitShares(100, 100, 3)).toThrow(/menor/);
     expect(() => splitShares(100, 0, 3)).toThrow(/apartado/);
-    expect(() => splitShares(100, 10, 0)).toThrow(/1 y 30/);
+    expect(() => splitShares(100, 10, 31)).toThrow(/30/);
   });
 });
 

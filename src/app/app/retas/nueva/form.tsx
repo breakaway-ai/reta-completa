@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Emoji } from "@/components/emoji";
 import { clabeLast4, clabeLengthError } from "@/lib/domain/clabe";
 import { formatMXN } from "@/lib/domain/money";
+import { captainBill } from "@/lib/domain/share";
 import { SPORT_LABEL, type Court } from "@/lib/domain/model";
 import { cdmxDayKey, nextDayKeys, upcomingSlots, type TimeSlot } from "@/lib/domain/slots";
 import type { Reservation } from "@/lib/domain/model";
@@ -31,7 +32,7 @@ export function CreateRetaForm({
   phone: string | null;
 }) {
   const [state, action] = useActionState(createRetaAction, empty);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [courtId, setCourtId] = useState("");
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [slot, setSlot] = useState<TimeSlot | null>(null);
@@ -64,6 +65,7 @@ export function CreateRetaForm({
           ["stadium", "Cancha"],
           ["alarm", "Hora"],
           ["people", "Banda"],
+          ["coin", "Reparto"],
         ].map(([icon, label], index) => (
           <li key={label} className={`flex flex-1 flex-col items-center gap-1 rounded-full py-2 ${step === index + 1 ? "bg-cancha text-papel" : "bg-arcilla-soft text-tinta"}`}>
             <Emoji name={icon} alt="" size={28} />
@@ -173,8 +175,8 @@ export function CreateRetaForm({
         </section>
       ) : null}
 
-      {step === 3 && court && slot ? (
-        <section className="flex flex-col gap-4">
+      {court && slot && (step === 3 || step === 4) ? (
+        <section className={step === 3 ? "flex flex-col gap-4" : "hidden"}>
           <button type="button" className="btn btn-ghost w-fit px-0" onClick={() => setStep(2)}>
             ← Otro horario
           </button>
@@ -229,11 +231,109 @@ export function CreateRetaForm({
               <input className="field" name="playerEmail" type="email" placeholder="Correo, si ya tiene cuenta (opcional)" autoComplete="email" />
             </div>
           ))}
-          {state.error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 font-semibold text-tinta">{state.error}</p> : null}
-          <SubmitButton pendingLabel="Armando…">Apartar con {formatMXN(court.depositCents ?? 0)}</SubmitButton>
+          <button
+            type="button"
+            className="btn btn-primary btn-pop btn-lg w-full"
+            onClick={(event) => {
+              const form = event.currentTarget.form;
+              if (!form?.reportValidity()) return;
+              setStep(4);
+            }}
+          >
+            Ver cómo se reparte
+          </button>
         </section>
       ) : null}
+
+      {step === 4 && court ? (
+        <DivisionStep
+          totalCents={court.hourlyPriceCents}
+          depositCents={court.depositCents ?? 0}
+          others={count}
+          onBack={() => setStep(3)}
+          error={state.error}
+        />
+      ) : null}
     </form>
+  );
+}
+
+function DivisionStep({
+  totalCents,
+  depositCents,
+  others,
+  onBack,
+  error,
+}: {
+  totalCents: number;
+  depositCents: number;
+  others: number;
+  onBack: () => void;
+  error?: string;
+}) {
+  let bill: ReturnType<typeof captainBill> | null = null;
+  let problem: string | null = null;
+  try {
+    bill = captainBill(totalCents, depositCents, others);
+  } catch (caught) {
+    problem = caught instanceof Error ? caught.message : "No se pudo calcular el reparto.";
+  }
+  const same = bill ? new Set(bill.playerShares).size <= 1 : true;
+  const each = bill?.playerShares[0] ?? 0;
+  return (
+    <section className="flex flex-col gap-4">
+      <button type="button" className="btn btn-ghost w-fit px-0" onClick={onBack}>
+        ← La banda
+      </button>
+      <h2 className="font-display text-3xl font-semibold text-tinta">Así se paga</h2>
+      <p className="text-tinta">Cada quien pone lo mismo, contándote. La cancha recibe el total.</p>
+      {bill ? (
+        <div className="flex flex-col gap-3">
+          <div className="tile p-4">
+            <p className="text-sm font-extrabold text-cancha">La cancha</p>
+            <p className="font-display text-4xl font-semibold text-tinta">{formatMXN(totalCents)}</p>
+            <p className="mt-1 font-bold text-tinta">Apartas {formatMXN(depositCents)} para tomarla.</p>
+          </div>
+          <div className="tile p-4">
+            <p className="text-sm font-extrabold text-cancha">Quién juega</p>
+            <p className="font-display text-3xl font-semibold text-tinta">{bill.people} personas, contándote</p>
+            {others === 0 ? (
+              <p className="mt-2 font-bold text-tinta">Juegas solo. No hay partes que cobrarle a nadie.</p>
+            ) : same ? (
+              <p className="mt-2 font-bold text-tinta">
+                Cada jugador le paga {formatMXN(each)} a ti.
+              </p>
+            ) : (
+              <p className="mt-2 font-bold text-tinta">
+                Las partes van de {formatMXN(Math.min(...bill.playerShares))} a {formatMXN(Math.max(...bill.playerShares))}. El centavo de más se reparte para que todo sume {formatMXN(totalCents)}.
+              </p>
+            )}
+          </div>
+          <div className="tile p-4">
+            <p className="text-sm font-extrabold text-cancha">Tu parte</p>
+            <p className="font-display text-4xl font-semibold text-tinta">{formatMXN(bill.captainShareCents)}</p>
+            <p className="mt-2 font-bold text-tinta">A la cancha todavía le faltan {formatMXN(bill.courtRemainderCents)}.</p>
+            {bill.captainAddsCents > 0 ? (
+              <p className="mt-2 text-tinta">
+                Con lo que te pague la banda, pones {formatMXN(bill.captainAddsCents)} más de tu bolsa. Entre el apartado y eso, pagas {formatMXN(bill.captainShareCents)}.
+              </p>
+            ) : null}
+            {bill.captainKeepsCents > 0 ? (
+              <p className="mt-2 text-tinta">
+                Te quedas {formatMXN(bill.captainKeepsCents)} de lo que pague la banda y le mandas {formatMXN(bill.courtRemainderCents)} a la cancha. Entre el apartado y eso, pagas {formatMXN(bill.captainShareCents)}.
+              </p>
+            ) : null}
+            {bill.captainAddsCents === 0 && bill.captainKeepsCents === 0 ? (
+              <p className="mt-2 text-tinta">Tu apartado ya es tu parte. Le mandas a la cancha lo que te paguen y cierras en {formatMXN(bill.captainShareCents)}.</p>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-2xl bg-arcilla-soft px-3 py-3 font-semibold text-tinta">{problem}</p>
+      )}
+      {error ? <p className="rounded-2xl bg-arcilla-soft px-3 py-3 font-semibold text-tinta">{error}</p> : null}
+      <SubmitButton pendingLabel="Armando…" disabled={!bill}>Apartar con {formatMXN(depositCents)}</SubmitButton>
+    </section>
   );
 }
 

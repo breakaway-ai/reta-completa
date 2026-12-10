@@ -4,7 +4,7 @@ import { addSeconds, buildConcept, buildNumRef } from "@/lib/domain/concept";
 import { clabeLengthError, normalizeClabe } from "@/lib/domain/clabe";
 import type { Attempt, CodiStatus, Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
 import { releaseIfConflict, slotTaken } from "@/lib/domain/slot";
-import { splitShares } from "@/lib/domain/share";
+import { rosterShares } from "@/lib/domain/share";
 import { toPhone10 } from "@/lib/domain/phone";
 import { clabeView, mapCodiStatus, needsClabeRegistration, readBankAccountUpdate, type ClabeView } from "@/lib/pey/account";
 import { CHARGE_TTL_SECONDS, createPush, createQr, getBankAccount, getQrTransactions, getTransaction, PeyError, registerBankAccount, type PeyTransaction } from "@/lib/pey/client";
@@ -181,8 +181,11 @@ export type CreateRetaInput = {
 };
 
 export async function createReta(input: CreateRetaInput): Promise<string> {
-  const shares = splitShares(input.totalCents, input.depositCents, input.players.length);
-  if (shares.length !== input.players.length) throw new AppError("No se pudo calcular la parte de cada quien.");
+  try {
+    rosterShares(input.totalCents, input.depositCents, input.players, input.captain.phone10);
+  } catch (error) {
+    throw new AppError(error instanceof Error ? error.message : "No se pudo calcular la parte de cada quien.");
+  }
   const clabeRaw = input.captainClabe ?? "";
   const tooLong = clabeLengthError(clabeRaw);
   if (tooLong) throw new AppError(tooLong);
@@ -788,15 +791,19 @@ async function issueSharesViaSecret(reservationId: string, secret: string) {
     outboundBankAccountId(payee === "owner" ? context.court.peyBankAccountId : context.captain.peyBankAccountId) ?? null;
   let shares = context.shares;
   if (shares.length === 0) {
-    const amounts = splitShares(context.reservation.totalCents, context.reservation.depositCents, context.players.length);
+    const assigned = rosterShares(
+      context.reservation.totalCents,
+      context.reservation.depositCents,
+      context.players,
+      context.captain.phone10,
+    );
     const concept = buildConcept(context.reservation.startsAt, context.teamName);
-    const rows = context.players.map((player, index) => {
-      const covered = context.reservation.paymentMode === "captain" && context.captain.phone10 === player.phone10;
+    const rows = assigned.map(({ player, amountCents, covered }) => {
       return {
         id: crypto.randomUUID(),
         playerId: player.id,
-        amountCents: amounts[index] ?? 0,
-        chargeCents: chargeAmountCents(amounts[index] ?? 0),
+        amountCents,
+        chargeCents: chargeAmountCents(amountCents),
         status: covered ? "covered" : "pending",
         payee,
         numRef: freshNumRef({ payments: [], attempts: [] } as unknown as Data),
@@ -904,10 +911,9 @@ async function issueSharesInSession(reservationId: string): Promise<void> {
     const players = members
       .map((member) => data.players.find((player) => player.id === member.playerId))
       .filter((player): player is NonNullable<typeof player> => !!player);
-    const amounts = splitShares(reservation.totalCents, reservation.depositCents, players.length);
+    const assigned = rosterShares(reservation.totalCents, reservation.depositCents, players, captain?.phone10 ?? null);
     const concept = buildConcept(reservation.startsAt, team?.name ?? "Reta");
-    players.forEach((player, index) => {
-      const covered = reservation.paymentMode === "captain" && captain?.phone10 === player.phone10;
+    assigned.forEach(({ player, amountCents, covered }) => {
       const paymentId = crypto.randomUUID();
       const payee = reservation.paymentMode === "direct" ? "owner" : "captain";
       data.payments.push({
@@ -915,8 +921,8 @@ async function issueSharesInSession(reservationId: string): Promise<void> {
         reservationId,
         playerId: player.id,
         kind: "share",
-        amountCents: amounts[index] ?? 0,
-        chargeCents: chargeAmountCents(amounts[index] ?? 0),
+        amountCents,
+        chargeCents: chargeAmountCents(amountCents),
         status: covered ? "covered" : "pending",
         payee,
         numRef: freshNumRef(data),
