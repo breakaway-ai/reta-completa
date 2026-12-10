@@ -6,8 +6,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { Emoji } from "@/components/emoji";
 import { clabeLast4, clabeLengthError } from "@/lib/domain/clabe";
 import { formatMXN } from "@/lib/domain/money";
-import { captainBill } from "@/lib/domain/share";
-import { SPORT_LABEL, type Court } from "@/lib/domain/model";
+import { captainBill, captainCanCollectShares } from "@/lib/domain/share";
+import { SPORT_LABEL, type CodiStatus, type Court, type PayMode } from "@/lib/domain/model";
 import { cdmxDayKey, nextDayKeys, upcomingSlots, type TimeSlot } from "@/lib/domain/slots";
 import type { Reservation } from "@/lib/domain/model";
 
@@ -25,11 +25,15 @@ export function CreateRetaForm({
   reservations,
   clabe,
   phone,
+  codiStatus,
+  ownerByCourtId,
 }: {
   courts: Court[];
   reservations: Pick<Reservation, "id" | "courtId" | "startsAt" | "endsAt" | "status">[];
   clabe: string | null;
   phone: string | null;
+  codiStatus: CodiStatus;
+  ownerByCourtId: Record<string, string>;
 }) {
   const [state, action] = useActionState(createRetaAction, empty);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -250,6 +254,8 @@ export function CreateRetaForm({
           totalCents={court.hourlyPriceCents}
           depositCents={court.depositCents ?? 0}
           others={count}
+          ownerName={ownerByCourtId[court.id] ?? "el dueño"}
+          captainVerified={captainCanCollectShares(codiStatus)}
           onBack={() => setStep(3)}
           error={state.error}
         />
@@ -262,15 +268,21 @@ function DivisionStep({
   totalCents,
   depositCents,
   others,
+  ownerName,
+  captainVerified,
   onBack,
   error,
 }: {
   totalCents: number;
   depositCents: number;
   others: number;
+  ownerName: string;
+  captainVerified: boolean;
   onBack: () => void;
   error?: string;
 }) {
+  const defaultMode: PayMode = captainVerified ? "captain" : "direct";
+  const [mode, setMode] = useState<PayMode>(defaultMode);
   let bill: ReturnType<typeof captainBill> | null = null;
   let problem: string | null = null;
   try {
@@ -280,6 +292,8 @@ function DivisionStep({
   }
   const same = bill ? new Set(bill.playerShares).size <= 1 : true;
   const each = bill?.playerShares[0] ?? 0;
+  const captainClose = bill ? Math.max(0, bill.captainShareCents - depositCents) : 0;
+  const payTarget = mode === "captain" && captainVerified ? "ti" : ownerName;
   return (
     <section className="flex flex-col gap-4">
       <button type="button" className="btn btn-ghost w-fit px-0" onClick={onBack}>
@@ -287,6 +301,46 @@ function DivisionStep({
       </button>
       <h2 className="font-display text-3xl font-semibold text-tinta">Así se paga</h2>
       <p className="text-tinta">Cada quien pone lo mismo, contándote. La cancha recibe el total.</p>
+      <fieldset className="flex flex-col gap-2 border-0 p-0">
+        <legend className="sr-only">A quién le pagan tus amigos</legend>
+        <label
+          className={`tile flex cursor-pointer flex-col gap-1 p-4 text-left ${mode === "captain" && captainVerified ? "ring-2 ring-cancha" : ""} ${captainVerified ? "" : "opacity-55"}`}
+        >
+          <span className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="paymentMode"
+              value="captain"
+              className="size-5 accent-cancha"
+              checked={mode === "captain" && captainVerified}
+              disabled={!captainVerified}
+              onChange={() => setMode("captain")}
+            />
+            <span className="font-display text-lg font-semibold text-tinta">Que me paguen a mí</span>
+          </span>
+          <span className="text-sm text-tinta">Tus amigos te pagan su parte. Al final tú le pasas al dueño lo que falte después del apartado.</span>
+          {!captainVerified ? (
+            <span className="text-sm font-bold text-cancha">Tu cuenta CoDi está en revisión. Cuando Banxico la active, podrás usar esta opción.</span>
+          ) : null}
+        </label>
+        <label className={`tile flex cursor-pointer flex-col gap-1 p-4 text-left ${mode === "direct" || !captainVerified ? "ring-2 ring-cancha" : ""}`}>
+          <span className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="paymentMode"
+              value="direct"
+              className="size-5 accent-cancha"
+              checked={mode === "direct" || !captainVerified}
+              onChange={() => setMode("direct")}
+            />
+            <span className="font-display text-lg font-semibold text-tinta">Que le paguen a {ownerName}</span>
+          </span>
+          <span className="text-sm text-tinta">
+            Tus amigos pagan directo al dueño. Tú solo cierras tu parte al final si el apartado no la cubre.
+          </span>
+        </label>
+      </fieldset>
+      <input type="hidden" name="paymentMode" value={captainVerified && mode === "captain" ? "captain" : "direct"} />
       {bill ? (
         <div className="flex flex-col gap-3">
           <div className="tile p-4">
@@ -301,31 +355,49 @@ function DivisionStep({
               <p className="mt-2 font-bold text-tinta">Juegas solo. No hay partes que cobrarle a nadie.</p>
             ) : same ? (
               <p className="mt-2 font-bold text-tinta">
-                Cada jugador le paga {formatMXN(each)} a ti.
+                Cada jugador le paga {formatMXN(each)} a {payTarget}.
               </p>
             ) : (
               <p className="mt-2 font-bold text-tinta">
-                Las partes van de {formatMXN(Math.min(...bill.playerShares))} a {formatMXN(Math.max(...bill.playerShares))}. El centavo de más se reparte para que todo sume {formatMXN(totalCents)}.
+                Las partes van de {formatMXN(Math.min(...bill.playerShares))} a {formatMXN(Math.max(...bill.playerShares))} para {payTarget}. El centavo de más se reparte para que todo sume {formatMXN(totalCents)}.
               </p>
             )}
           </div>
           <div className="tile p-4">
             <p className="text-sm font-extrabold text-cancha">Tu parte</p>
             <p className="font-display text-4xl font-semibold text-tinta">{formatMXN(bill.captainShareCents)}</p>
-            <p className="mt-2 font-bold text-tinta">A la cancha todavía le faltan {formatMXN(bill.courtRemainderCents)}.</p>
-            {bill.captainAddsCents > 0 ? (
-              <p className="mt-2 text-tinta">
-                Con lo que te pague la banda, pones {formatMXN(bill.captainAddsCents)} más de tu bolsa. Entre el apartado y eso, pagas {formatMXN(bill.captainShareCents)}.
-              </p>
-            ) : null}
-            {bill.captainKeepsCents > 0 ? (
-              <p className="mt-2 text-tinta">
-                Te quedas {formatMXN(bill.captainKeepsCents)} de lo que pague la banda y le mandas {formatMXN(bill.courtRemainderCents)} a la cancha. Entre el apartado y eso, pagas {formatMXN(bill.captainShareCents)}.
-              </p>
-            ) : null}
-            {bill.captainAddsCents === 0 && bill.captainKeepsCents === 0 ? (
-              <p className="mt-2 text-tinta">Tu apartado ya es tu parte. Le mandas a la cancha lo que te paguen y cierras en {formatMXN(bill.captainShareCents)}.</p>
-            ) : null}
+            {mode === "captain" && captainVerified ? (
+              <>
+                <p className="mt-2 font-bold text-tinta">A la cancha todavía le faltan {formatMXN(bill.courtRemainderCents)}.</p>
+                {bill.captainAddsCents > 0 ? (
+                  <p className="mt-2 text-tinta">
+                    Con lo que te pague la banda, pones {formatMXN(bill.captainAddsCents)} más de tu bolsa. Al final pagas a {ownerName} {formatMXN(bill.courtRemainderCents)} por CoDi.
+                  </p>
+                ) : null}
+                {bill.captainKeepsCents > 0 ? (
+                  <p className="mt-2 text-tinta">
+                    Te quedas {formatMXN(bill.captainKeepsCents)} de lo que pague la banda y al final le mandas {formatMXN(bill.courtRemainderCents)} a {ownerName} por CoDi.
+                  </p>
+                ) : null}
+                {bill.captainAddsCents === 0 && bill.captainKeepsCents === 0 ? (
+                  <p className="mt-2 text-tinta">
+                    Tu apartado ya es tu parte. Le mandas a {ownerName} lo que te paguen ({formatMXN(bill.courtRemainderCents)}) por CoDi al cerrar.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                {captainClose > 0 ? (
+                  <p className="mt-2 text-tinta">
+                    Al final te cobramos {formatMXN(captainClose)} por CoDi para {ownerName}. Es tu parte ({formatMXN(bill.captainShareCents)}) menos el apartado ({formatMXN(depositCents)}).
+                  </p>
+                ) : (
+                  <p className="mt-2 text-tinta">
+                    Tu apartado ya cubre tu parte. No te cobramos nada más al cerrar; el dueño ya recibió las partes de la banda.
+                  </p>
+                )}
+              </>
+            )}
           </div>
         </div>
       ) : (

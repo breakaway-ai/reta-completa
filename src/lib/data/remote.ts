@@ -99,7 +99,7 @@ function mapPayment(row: Record<string, unknown>): Payment {
     id: String(row.id),
     reservationId: String(row.reservation_id),
     playerId: (row.player_id as string | null) ?? null,
-    kind: row.kind === "deposit" ? "deposit" : "share",
+    kind: row.kind === "deposit" ? "deposit" : row.kind === "settlement" ? "settlement" : "share",
     amountCents: Number(row.amount_cents),
     chargeCents: Number(row.charge_cents),
     status: asStatus(row.status, "pending"),
@@ -637,6 +637,7 @@ export type ChargeContext = {
     totalCents: number;
     depositCents: number;
     paymentMode: "captain" | "direct";
+    playerCount: number;
     startsAt: string;
     sharesIssuedAt: string | null;
     captainId: string;
@@ -644,12 +645,20 @@ export type ChargeContext = {
     courtId: string;
   };
   teamName: string;
-  captain: { id: string; name: string; phone10: string | null; peyBankAccountId: string | null };
+  captain: { id: string; name: string; phone10: string | null; peyBankAccountId: string | null; codiStatus: "pending" | "active" | "error" };
   owner: { id: string; name: string; phone10: string | null };
   court: { id: string; name: string; clabe: string; peyBankAccountId: string | null };
   players: { id: string; name: string; phone10: string; email: string | null }[];
   shares: { id: string; playerId: string; status: string; amountCents: number; chargeCents: number; numRef: string; concept: string; bankAccountId: string | null; peyTransactionId: string | null; peyQrId: string | null }[];
-  payments: { id: string; playerId: string | null; kind: string; status: string; amountCents: number }[];
+  payments: {
+    id: string;
+    playerId: string | null;
+    kind: string;
+    status: string;
+    amountCents: number;
+    attempt?: number;
+    peyTransactionId?: string | null;
+  }[];
 };
 
 export async function chargeContext(secret: string, reservationId: string): Promise<ChargeContext> {
@@ -674,6 +683,24 @@ export async function insertSharePayments(secret: string, reservationId: string,
     throw wrapped;
   }
   return (data ?? []) as { id: string; playerId: string; status: string }[];
+}
+
+export async function insertSettlementPayment(
+  secret: string,
+  reservationId: string,
+  row: Record<string, unknown>,
+): Promise<{ id?: string; status?: string; amountCents?: number; skipped?: boolean }> {
+  const { data, error } = await anonDb().rpc("insert_settlement_payment", {
+    p_secret: secret,
+    p_reservation_id: reservationId,
+    p_row: row,
+  });
+  if (error) {
+    const wrapped = new Error(error.message) as Error & { code?: string };
+    wrapped.code = error.code;
+    throw wrapped;
+  }
+  return (data ?? {}) as { id?: string; status?: string; amountCents?: number; skipped?: boolean };
 }
 
 export async function saveSentCharge(secret: string, row: Record<string, unknown>): Promise<void> {

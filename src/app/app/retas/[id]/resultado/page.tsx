@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Emoji } from "@/components/emoji";
+import { PayBox } from "@/components/pay-box";
+import { LiveRefresh } from "@/components/live";
 import { notFound } from "next/navigation";
-import { payoutAction } from "@/app/app/actions";
 import { requireUser } from "@/lib/auth/current";
 import { formatMXN } from "@/lib/domain/money";
 import { clabeLast4 } from "@/lib/domain/clabe";
@@ -9,29 +10,53 @@ import { STATUS_LABEL } from "@/lib/domain/model";
 import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/read";
 import { prepareReservation } from "@/lib/service/flow";
 
-export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ResultPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ codigo?: string; aviso?: string }>;
+}) {
   const { id } = await params;
+  const query = await searchParams;
   const user = await requireUser();
   await prepareReservation(id);
   const data = await snapshot();
   if (!canSeeReservation(user, data, id)) notFound();
   const bundle = reservationBundle(data, id);
   if (!bundle) notFound();
-  const { reservation, payout, penalty, team, notices } = bundle;
+  const { reservation, payout, settlement, penalty, team, notices, owner, court } = bundle;
+  const next = `/app/retas/${id}/resultado`;
+  const ownerName = owner?.name ?? "el dueño";
+  const settlementOpen = settlement && settlement.status !== "paid" && settlement.status !== "covered";
   return (
     <main className="flex max-w-xl flex-col gap-4">
+      <LiveRefresh href={next} />
       <p className="text-sm font-extrabold text-cancha uppercase">{STATUS_LABEL[reservation.status]}</p>
       <h1 className="font-display text-4xl font-semibold">{team?.name}</h1>
-      {reservation.status === "confirmed" && payout?.status === "pending" ? (
-        <section className="card bg-menta p-5">
-          <h2 className="font-display text-2xl font-semibold">Ya casi. Pásale al dueño</h2>
-          <p className="mt-2">
-            Son {formatMXN(payout.amountCents)} a la CLABE {payout.payeeClabe}. Pon de referencia «{payout.reference}».
+      {reservation.status === "confirmed" && payout?.status === "pending" && settlementOpen ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-2xl font-semibold">Ya casi. Cierra con el dueño</h2>
+          <p className="text-tinta">
+            Son {formatMXN(payout.amountCents)} para {ownerName}. Igual que el apartado: notificación CoDi o código QR.
           </p>
-          <form action={payoutAction} className="mt-4">
-            <input type="hidden" name="reservationId" value={id} />
-            <button className="btn btn-primary btn-pop btn-lg w-full">Ya le pagué</button>
-          </form>
+          <PayBox
+            payment={settlement}
+            next={next}
+            title="Tu cierre"
+            detail={court ? `Le cae a ${court.name}.` : `Le cae a ${ownerName}.`}
+            qrError={query.codigo === "mal"}
+            notice={query.aviso}
+          />
+        </section>
+      ) : null}
+      {reservation.status === "confirmed" && payout?.status === "pending" && !settlementOpen ? (
+        <section className="tile flex flex-col items-center gap-2 px-5 py-6 text-center">
+          <Emoji name="hourglass" alt="" size={72} />
+          <h2 className="font-display text-2xl font-semibold text-tinta">Preparando tu cobro</h2>
+          <p className="font-bold text-tinta">
+            En un momento te llega el CoDi por {formatMXN(payout.amountCents)}. Si no cae, refresca esta pantalla.
+          </p>
         </section>
       ) : null}
       {reservation.status === "confirmed" && (payout?.status === "paid" || payout?.status === "not_required") ? (

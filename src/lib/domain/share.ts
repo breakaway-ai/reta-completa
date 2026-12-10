@@ -1,3 +1,5 @@
+import type { CodiStatus, PayMode, Payee } from "./model";
+
 /**
  * Everyone playing pays the same share of the court total, captain included.
  * `otherPlayers` is the rest of the roster. The captain is one more person and is not charged here.
@@ -26,7 +28,31 @@ export type CaptainBill = {
   captainKeepsCents: number;
 };
 
-/** What each teammate pays the captain, and how the captain settles the court. */
+/** Shares go to the captain only when the mode says so and Banxico already verified the CLABE. */
+export function captainCanCollectShares(codiStatus: CodiStatus): boolean {
+  return codiStatus === "active";
+}
+
+export function sharePayee(paymentMode: PayMode, codiStatus: CodiStatus): Payee {
+  if (paymentMode === "direct") return "owner";
+  return captainCanCollectShares(codiStatus) ? "captain" : "owner";
+}
+
+/** What the captain still owes the court owner after deposit and player shares land. */
+export function ownerSettlementCents(
+  totalCents: number,
+  depositCents: number,
+  otherPlayers: number,
+  paymentMode: PayMode,
+  codiStatus: CodiStatus,
+): number {
+  const bill = captainBill(totalCents, depositCents, otherPlayers);
+  if (sharePayee(paymentMode, codiStatus) === "owner") {
+    return Math.max(0, bill.captainShareCents - depositCents);
+  }
+  return bill.courtRemainderCents;
+}
+
 export function captainBill(totalCents: number, depositCents: number, otherPlayers: number): CaptainBill {
   const playerShares = splitShares(totalCents, depositCents, otherPlayers);
   const playerSum = playerShares.reduce((sum, part) => sum + part, 0);
@@ -39,6 +65,22 @@ export function captainBill(totalCents: number, depositCents: number, otherPlaye
     captainAddsCents: Math.max(0, courtRemainderCents - playerSum),
     captainKeepsCents: Math.max(0, playerSum - courtRemainderCents),
   };
+}
+
+export function countOtherPlayers<T extends { phone10: string }>(players: T[], captainPhone: string | null): number {
+  return players.filter((player) => !captainPhone || player.phone10 !== captainPhone).length;
+}
+
+export function rosterOtherCount(
+  players: { phone10: string }[],
+  captainPhone: string | null,
+  shareCount: number,
+  coveredShareCount: number,
+  rosterSize: number,
+): number {
+  if (players.length > 0) return countOtherPlayers(players, captainPhone);
+  if (shareCount > 0) return shareCount - coveredShareCount;
+  return Math.max(0, rosterSize - 1);
 }
 
 export function rosterShares<T extends { phone10: string }>(

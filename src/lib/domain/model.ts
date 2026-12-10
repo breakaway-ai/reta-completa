@@ -3,7 +3,7 @@ export type Sport = "futbol" | "padel" | "tenis" | "basquet";
 export type PayMode = "captain" | "direct";
 export type RetaStatus = "draft" | "claimed" | "confirmed" | "failed" | "cancelled";
 export type PayStatus = "pending" | "sent" | "paid" | "covered" | "expired" | "refund_due";
-export type PayKind = "deposit" | "share";
+export type PayKind = "deposit" | "share" | "settlement";
 export type Payee = "owner" | "captain";
 export type PayoutStatus = "pending" | "paid" | "not_required";
 export type CodiStatus = "pending" | "active" | "error";
@@ -211,7 +211,8 @@ export type FlowResult =
   | "unknown_charge"
   | "amount_mismatch"
   | "ignored"
-  | "late_refund";
+  | "late_refund"
+  | "settlement_paid";
 
 export function emptyData(): Data {
   return {
