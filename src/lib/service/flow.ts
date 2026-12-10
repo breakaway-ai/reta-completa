@@ -549,6 +549,12 @@ async function resendOnSupabase(
     } catch (releaseError) {
       console.error("[reta] no se pudo soltar el reenvío", releaseError);
     }
+    if (!payment.peyTransactionId) {
+      await withData((data) => {
+        const row = data.payments.find((item) => item.id === payment.id);
+        if (row && !row.peyTransactionId && (row.status === "pending" || row.status === "sent")) row.status = "expired";
+      });
+    }
     throw error instanceof AppError ? error : new AppError(pushFailureMessage(error));
   }
 }
