@@ -12,17 +12,19 @@ export function PayBox({
   title,
   detail,
   qrError = false,
+  centered = false,
 }: {
   payment: Payment;
   next: string;
   title: string;
   detail: string;
   qrError?: boolean;
+  centered?: boolean;
 }) {
   const test = testMode();
   const hint = paymentHint(payment);
   return (
-    <section className="card flex flex-col gap-4 p-5">
+    <section className={`card flex w-full flex-col gap-4 p-5 ${centered ? "items-center text-center" : ""}`}>
       <div>
         <h2 className="font-display text-3xl font-semibold">{title}</h2>
         <p className="mt-1 text-tinta-suave">{detail}</p>

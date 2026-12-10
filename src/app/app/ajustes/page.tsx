@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { signOut } from "@/app/entrar/actions";
 import { requireUser } from "@/lib/auth/current";
 import { clabeLast4 } from "@/lib/domain/clabe";
@@ -40,12 +39,6 @@ export default async function SettingsPage() {
       <form action={signOut}>
         <button className="btn btn-sol btn-pop-line w-full">Cerrar sesión</button>
       </form>
-      <section className="tile flex flex-col items-start gap-3 p-5">
-        <Emoji name="stadium" alt="" size={56} />
-        <h2 className="font-display text-2xl font-semibold text-tinta">¿Quieres registrar tu cancha?</h2>
-        <p className="text-tinta">Demo. Las canchas ya vienen cargadas. Después el dueño podrá subir la suya.</p>
-        <Link className="btn btn-primary btn-pop" href="/contacto">Contáctanos</Link>
-      </section>
     </main>
   );
 }

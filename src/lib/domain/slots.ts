@@ -21,11 +21,11 @@ export function cdmxDayKey(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** The next 7 calendar days in CDMX, starting today. */
-export function nextDayKeys(now = new Date()): string[] {
+/** The next calendar days in CDMX, starting today. */
+export function nextDayKeys(now = new Date(), count = 7): string[] {
   const today = cdmxDayKey(now.toISOString());
   const [year, month, day] = today.split("-").map(Number);
-  return Array.from({ length: 7 }, (_, offset) => calendarKey(year!, month!, day! + offset));
+  return Array.from({ length: count }, (_, offset) => calendarKey(year!, month!, day! + offset));
 }
 
 /** Hourly openings for the next 7 days in CDMX, skipping hours already taken. */
@@ -33,6 +33,7 @@ export function upcomingSlots(
   court: CourtHours,
   reservations: Pick<Reservation, "id" | "courtId" | "startsAt" | "endsAt" | "status">[],
   now = new Date(),
+  dayCount = 7,
 ): TimeSlot[] {
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Mexico_City",
@@ -43,7 +44,7 @@ export function upcomingSlots(
   const [year, month, day] = today.split("-").map(Number);
   const data = { reservations } as Data;
   const slots: TimeSlot[] = [];
-  for (let offset = 0; offset < 7; offset += 1) {
+  for (let offset = 0; offset < dayCount; offset += 1) {
     const key = calendarKey(year!, month!, day! + offset);
     for (let hour = court.opensHour; hour < court.closesHour; hour += 1) {
       const local = `${key}T${String(hour).padStart(2, "0")}:00`;

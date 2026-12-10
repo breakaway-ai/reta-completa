@@ -99,6 +99,15 @@
 @media (prefers-reduced-motion: reduce) {
   .btn-pop:active, .btn-pop-line:active, .tile:active { transform: none; }
 }
+.thanks-pop { animation: thanks-pop 0.7s var(--ease-salida); }
+@keyframes thanks-pop {
+  0% { transform: scale(0.86); opacity: 0; }
+  70% { transform: scale(1.04); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thanks-pop { animation: none; }
+}
 .fab-mobile { display: inline-flex; }
 @media (min-width: 900px) {
   .fab-mobile { display: none; }

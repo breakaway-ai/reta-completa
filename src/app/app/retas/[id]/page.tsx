@@ -11,14 +11,10 @@ import { STATUS_LABEL } from "@/lib/domain/model";
 import { canSeeReservation, reservationBundle, snapshot } from "@/lib/service/read";
 import { prepareReservation } from "@/lib/service/flow";
 
-const PAY: Record<string, string> = {
-  paid: "Ya pagó",
-  covered: "La pone el capi",
-  refund_due: "Hay que devolver",
-  sent: "Cobro enviado",
-  expired: "Reenvíalo",
-  pending: "Falta",
-};
+function payLabel(status: string | undefined): string {
+  if (status === "paid" || status === "covered") return "Ya pagado";
+  return "Pendiente";
+}
 
 export default async function BoardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -53,24 +49,32 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
       <ul className="flex flex-col gap-2">
         {bundle.players.map((player) => {
           const share = payments.find((payment) => payment.playerId === player.id && payment.kind === "share");
-          return (
-            <li key={player.id} className="tile flex items-center justify-between gap-3 px-4 py-3">
-              <span className="flex items-center gap-2">
-                {share?.status === "paid" || share?.status === "covered" ? <PaidMark /> : <Emoji name="hourglass" alt="" size={32} />}
-                <span>
+          const paid = share?.status === "paid" || share?.status === "covered";
+          const href = share && share.status !== "covered" ? `/pagar/${share.id}` : null;
+          const card = (
+            <>
+              <span className="flex min-w-0 items-center gap-2">
+                {paid ? <PaidMark /> : <Emoji name="hourglass" alt="" size={32} />}
+                <span className="min-w-0">
                   <span className="block font-bold">{player.name}</span>
                   <span className="text-sm text-tinta">{formatPhone(player.phone10)}</span>
+                  {share ? <span className="text-sm font-bold text-tinta">{formatMXN(share.amountCents)}</span> : null}
                 </span>
               </span>
-              <span className="text-right">
-                <span className="text-sm font-extrabold text-cancha">{share ? PAY[share.status] : "Sin cobro"}</span>
-                {share ? <span className="mt-1 block text-sm font-bold">{formatMXN(share.amountCents)}</span> : null}
-                {share && share.status !== "covered" ? (
-                  <Link className="text-sm font-bold text-cancha" href={`/pagar/${share.id}`}>
-                    Cobrar su parte
-                  </Link>
-                ) : null}
+              <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold ${paid ? "bg-[#E7F6EA] text-tinta" : "bg-[#FFF6CC] text-tinta"}`}>
+                {payLabel(share?.status)}
               </span>
+            </>
+          );
+          return (
+            <li key={player.id}>
+              {href ? (
+                <Link href={href} className="tile flex items-center justify-between gap-3 px-4 py-3">
+                  {card}
+                </Link>
+              ) : (
+                <div className="tile flex items-center justify-between gap-3 px-4 py-3">{card}</div>
+              )}
             </li>
           );
         })}

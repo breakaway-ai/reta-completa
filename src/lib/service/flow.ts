@@ -1,7 +1,7 @@
 import { accountCanReceive, chargeAmountCents, claimWindowSeconds, dataMode, demoBankAccountId, hasServiceRole, outboundBankAccountId, paymentMode, peyMode, requirePeyWebhookSecret } from "@/lib/env";
 import { applyToState, ensureAnnouncements, expireDue } from "@/lib/domain/apply";
 import { addSeconds, buildConcept, buildNumRef } from "@/lib/domain/concept";
-import { normalizeClabe } from "@/lib/domain/clabe";
+import { clabeLengthError, normalizeClabe } from "@/lib/domain/clabe";
 import type { CodiStatus, Data, FlowResult, IncomingPayment, PayMode, Payment, Sport, User } from "@/lib/domain/model";
 import { releaseIfConflict, slotTaken } from "@/lib/domain/slot";
 import { splitShares } from "@/lib/domain/share";
@@ -152,7 +152,10 @@ export type CreateRetaInput = {
 export async function createReta(input: CreateRetaInput): Promise<string> {
   const shares = splitShares(input.totalCents, input.depositCents, input.players.length);
   if (shares.length !== input.players.length) throw new AppError("No se pudo calcular la parte de cada quien.");
-  const clabe = input.paymentMode === "captain" ? normalizeClabe(input.captainClabe ?? "") : normalizeClabe(input.captainClabe ?? "") ?? input.captain.clabe;
+  const clabeRaw = input.captainClabe ?? "";
+  const tooLong = clabeLengthError(clabeRaw);
+  if (tooLong) throw new AppError(tooLong);
+  const clabe = input.paymentMode === "captain" ? normalizeClabe(clabeRaw) : normalizeClabe(clabeRaw) ?? input.captain.clabe;
   if (input.paymentMode === "captain" && !clabe) {
     throw new AppError("En este modo necesitamos tu CLABE: ahí llegan las partes del equipo.");
   }
@@ -722,7 +725,8 @@ async function issueSharesInSession(reservationId: string): Promise<void> {
     if (!reservation || reservation.status !== "claimed") return;
     if (releaseIfConflict(data, reservationId, new Date().toISOString())) return;
     const existing = data.payments.filter((payment) => payment.reservationId === reservationId && payment.kind === "share");
-    if (reservation.sharesIssuedAt && existing.length > 0) {
+    if (existing.length > 0) {
+      if (!reservation.sharesIssuedAt) reservation.sharesIssuedAt = new Date().toISOString();
       for (const payment of existing) {
         if (payment.status === "pending") {
           const player = data.players.find((item) => item.id === payment.playerId);
@@ -915,7 +919,13 @@ export async function expireAndResend(): Promise<{ expired: string[]; resent: nu
       .filter((reservation) => reservation.status === "claimed" && !reservation.sharesIssuedAt)
       .map((reservation) => reservation.id),
   );
-  for (const id of claimed) await issueShares(id);
+  for (const id of claimed) {
+    try {
+      await issueShares(id);
+    } catch (error) {
+      console.error(`[reta] no se pudieron cobrar las partes de ${id}`, error);
+    }
+  }
   return { expired, resent: due.length };
 }
 
@@ -927,7 +937,11 @@ export async function prepareReservation(id: string) {
       console.error("[pey] no se pudo conciliar la reta", error);
     }
   }
-  await expireAndResend();
+  try {
+    await expireAndResend();
+  } catch (error) {
+    console.error("[reta] no se pudo preparar la reta", error);
+  }
   return withData((data) => {
     const reservation = data.reservations.find((item) => item.id === id) ?? null;
     return reservation ? structuredClone(reservation) : null;

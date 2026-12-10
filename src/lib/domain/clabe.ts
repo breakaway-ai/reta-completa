@@ -14,6 +14,16 @@ export function isValidClabe(input: string): boolean {
   return clabeCheckDigit(digits.slice(0, 17)) === Number(digits[17]);
 }
 
+export function clabeDigits(input: string): string {
+  return input.replace(/\D/g, "");
+}
+
+/** Shown when the field has more than 18 digits. Null means the length is still allowed. */
+export function clabeLengthError(input: string): string | null {
+  if (clabeDigits(input).length > 18) return "La CLABE no puede tener más de 18 dígitos.";
+  return null;
+}
+
 export function normalizeClabe(input: string): string | null {
   const digits = input.replace(/\s/g, "");
   return isValidClabe(digits) ? digits : null;

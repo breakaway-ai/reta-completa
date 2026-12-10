@@ -5,7 +5,7 @@ import { requireRole, requireUser } from "@/lib/auth/current";
 import { cdmxInputToIso } from "@/lib/domain/concept";
 import { pesosInputToCents } from "@/lib/domain/money";
 import { paymentMode, peyMode } from "@/lib/env";
-import { normalizeClabe } from "@/lib/domain/clabe";
+import { clabeLengthError, normalizeClabe } from "@/lib/domain/clabe";
 import { toPhone10 } from "@/lib/domain/phone";
 import {
   AppError,
@@ -44,6 +44,9 @@ export async function createRetaAction(_prev: FormState, form: FormData): Promis
     const emails = form.getAll("playerEmail").map(String);
     const phone = toPhone10(String(form.get("captainPhone") ?? "")) ?? captain.phone10;
     if (!phone) return { error: "Necesitamos tu celular de 10 dígitos para el apartado." };
+    const clabeField = String(form.get("clabe") ?? "");
+    const tooLong = clabeLengthError(clabeField);
+    if (tooLong) return { error: tooLong };
     const id = await createReta({
       captain: { ...captain, phone10: phone },
       courtId: court.id,
@@ -72,6 +75,8 @@ export async function updateProfileAction(_prev: FormState, form: FormData): Pro
   const clabeRaw = String(form.get("clabe") ?? "").trim();
   let clabe = user.clabe;
   if (clabeRaw) {
+    const tooLong = clabeLengthError(clabeRaw);
+    if (tooLong) return { error: tooLong };
     const normalized = normalizeClabe(clabeRaw);
     if (!normalized) return { error: "Revisa la CLABE: 18 dígitos y el verificador." };
     clabe = normalized;

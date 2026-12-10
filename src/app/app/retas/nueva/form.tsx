@@ -4,7 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { createRetaAction, type FormState } from "@/app/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Emoji } from "@/components/emoji";
-import { clabeLast4 } from "@/lib/domain/clabe";
+import { clabeLast4, clabeLengthError } from "@/lib/domain/clabe";
 import { formatMXN } from "@/lib/domain/money";
 import { SPORT_LABEL, type Court } from "@/lib/domain/model";
 import { cdmxDayKey, nextDayKeys, upcomingSlots, type TimeSlot } from "@/lib/domain/slots";
@@ -36,21 +36,25 @@ export function CreateRetaForm({
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [slot, setSlot] = useState<TimeSlot | null>(null);
   const [count, setCount] = useState(3);
+  const [week, setWeek] = useState(0);
   const court = courts.find((item) => item.id === courtId);
+  const horizon = useMemo(() => nextDayKeys(new Date(), 21), []);
   const slots = useMemo(
-    () => (court ? upcomingSlots(court, reservations) : []),
+    () => (court ? upcomingSlots(court, reservations, new Date(), 21) : []),
     [court, reservations],
   );
-  const dayKeys = useMemo(() => nextDayKeys(), []);
   const days = useMemo(() => {
     const groups = new Map<string, TimeSlot[]>();
     for (const item of slots) {
       const key = cdmxDayKey(item.startsAt);
       groups.set(key, [...(groups.get(key) ?? []), item]);
     }
-    return dayKeys.map((key) => ({ key, slots: groups.get(key) ?? [] }));
-  }, [dayKeys, slots]);
-  const chosenDay = days.find((day) => day.key === dayKey) ?? null;
+    return horizon.slice(week * 7, week * 7 + 7).map((key) => ({ key, slots: groups.get(key) ?? [] }));
+  }, [horizon, slots, week]);
+  const chosenDay = horizon.includes(dayKey ?? "")
+    ? { key: dayKey as string, slots: slots.filter((item) => cdmxDayKey(item.startsAt) === dayKey) }
+    : null;
+  const todayKey = horizon[0] ?? "";
   const rows = useMemo(() => Array.from({ length: count }, (_, index) => index), [count]);
 
   return (
@@ -71,27 +75,26 @@ export function CreateRetaForm({
       {step === 1 ? (
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-3xl font-semibold text-tinta">¿Dónde juegan?</h2>
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             {courts.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className="tile flex min-h-24 items-center gap-3 p-4 text-left"
+                className="tile flex min-h-40 flex-col items-center gap-1 p-3 text-center"
                 onClick={() => {
                   setCourtId(item.id);
                   setDayKey(null);
                   setSlot(null);
+                  setWeek(0);
                   setStep(2);
                 }}
               >
-                <Emoji name={sportEmoji(item.sport)} alt="" size={56} />
-                <span className="min-w-0">
-                  <span className="text-xs font-extrabold tracking-wide text-cancha uppercase">{item.label ?? SPORT_LABEL[item.sport]}</span>
-                  <span className="block font-display text-2xl font-semibold text-tinta">{item.name}</span>
-                  <span className="text-sm text-tinta">
-                    {item.venue} · {formatMXN(item.hourlyPriceCents)} la hora
-                    {item.depositCents ? ` · apartas ${formatMXN(item.depositCents)}` : ""}
-                  </span>
+                <Emoji name={sportEmoji(item.sport)} alt="" size={48} />
+                <span className="text-[10px] font-extrabold tracking-wide text-cancha uppercase">{item.label ?? SPORT_LABEL[item.sport]}</span>
+                <span className="font-display text-lg leading-tight font-semibold text-tinta">{item.name}</span>
+                <span className="text-xs text-tinta">
+                  {formatMXN(item.hourlyPriceCents)}
+                  {item.depositCents ? ` · ${formatMXN(item.depositCents)}` : ""}
                 </span>
               </button>
             ))}
@@ -106,24 +109,30 @@ export function CreateRetaForm({
           </button>
           <h2 className="font-display text-3xl font-semibold text-tinta">¿Qué día?</h2>
           <p className="text-tinta">{court.name} · {formatMXN(court.hourlyPriceCents)} la hora</p>
-          {days.every((day) => day.slots.length === 0) ? <p className="text-tinta">No quedan horarios libres en los próximos 7 días.</p> : null}
-          <div className="flex flex-col gap-3 overflow-visible">
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className="btn btn-ghost min-h-11 px-3" disabled={week === 0} onClick={() => setWeek((value) => Math.max(0, value - 1))}>
+              ← Semana
+            </button>
+            <button type="button" className="btn btn-ghost min-h-11 px-3" disabled={week >= 2} onClick={() => setWeek((value) => Math.min(2, value + 1))}>
+              Semana →
+            </button>
+          </div>
+          {days.every((day) => day.slots.length === 0 || day.key < todayKey) ? <p className="text-tinta">Esta semana no tiene horarios libres.</p> : null}
+          <div className="grid grid-cols-7 gap-1 overflow-visible">
             {days.map((day) => {
-              const free = day.slots.length;
+              const past = day.key < todayKey;
+              const free = past ? 0 : day.slots.length;
               return (
                 <button
                   key={day.key}
                   type="button"
                   data-day={day.key}
-                  disabled={free === 0}
-                  className="btn btn-sol btn-pop-line h-auto min-h-20 w-full justify-start gap-3 px-4 py-3 text-left"
+                  disabled={past || free === 0}
+                  className="btn btn-sol btn-pop-line h-auto min-h-16 w-full flex-col gap-0 px-0.5 py-1 text-[10px] leading-tight"
                   onClick={() => setDayKey(day.key)}
                 >
-                  <Emoji name="calendar" alt="" size={48} />
-                  <span className="min-w-0">
-                    <span className="block font-display text-2xl font-semibold">{dayTitle(day.key, dayKeys[0] ?? "", dayKeys[1] ?? "")}</span>
-                    <span className="text-sm font-bold">{freeLabel(free)}</span>
-                  </span>
+                  <span className="font-extrabold">{dayChip(day.key, todayKey, horizon[1] ?? "")}</span>
+                  <span>{past ? "Pasó" : free === 0 ? "Lleno" : String(free)}</span>
                 </button>
               );
             })}
@@ -138,7 +147,7 @@ export function CreateRetaForm({
           </button>
           <h2 className="font-display text-3xl font-semibold text-tinta">¿A qué hora?</h2>
           <p className="text-tinta">
-            {court.name} · {dayTitle(chosenDay.key, dayKeys[0] ?? "", dayKeys[1] ?? "")}
+            {court.name} · {dayTitle(chosenDay.key, todayKey, horizon[1] ?? "")}
           </p>
           {chosenDay.slots.length === 0 ? <p className="text-tinta">Ese día ya no tiene horas libres.</p> : null}
           <div className="grid grid-cols-2 gap-3 overflow-visible min-[900px]:grid-cols-3">
@@ -173,7 +182,7 @@ export function CreateRetaForm({
           <input type="hidden" name="courtId" value={court.id} />
           <input type="hidden" name="startsAt" value={toLocalInput(slot.startsAt)} />
           <label className="text-sm font-bold text-tinta">
-            Nombre del equipo
+            Nombre del equipo / nombre de la reserva
             <input className="field mt-1 font-normal" name="teamName" required placeholder="Halcones" />
           </label>
           {phone ? null : (
@@ -190,7 +199,15 @@ export function CreateRetaForm({
           ) : (
             <label className="text-sm font-bold text-tinta">
               <span className="mb-1 flex items-center gap-2"><Emoji name="bank" alt="" size={28} /> Tu CLABE</span>
-              <input className="field font-normal" name="clabe" required inputMode="numeric" autoComplete="off" placeholder="18 dígitos" />
+              <input
+                className="field font-normal"
+                name="clabe"
+                required
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="18 dígitos"
+                onInput={(event) => event.currentTarget.setCustomValidity(clabeLengthError(event.currentTarget.value) ?? "")}
+              />
             </label>
           )}
           <div className="flex items-center justify-between gap-3">
@@ -216,6 +233,15 @@ export function CreateRetaForm({
   );
 }
 
+function dayChip(key: string, today: string, tomorrow: string): string {
+  if (key === today) return "Hoy";
+  if (key === tomorrow) return "Mañ";
+  const date = new Date(`${key}T12:00:00-06:00`);
+  const weekday = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", weekday: "short" }).format(date).replace(/\./g, "");
+  const day = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", day: "numeric" }).format(date);
+  return `${weekday} ${day}`;
+}
+
 function dayTitle(key: string, today: string, tomorrow: string): string {
   if (key === today) return "Hoy";
   if (key === tomorrow) return "Mañana";
@@ -225,12 +251,6 @@ function dayTitle(key: string, today: string, tomorrow: string): string {
       .format(date)
       .replace(/\./g, "");
   return `${part("weekday")} ${part("day")} ${part("month")}`;
-}
-
-function freeLabel(count: number): string {
-  if (count === 0) return "Sin horarios";
-  if (count === 1) return "1 hora libre";
-  return `${count} horas libres`;
 }
 
 function hourLabel(iso: string): string {

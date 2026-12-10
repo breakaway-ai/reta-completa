@@ -61,7 +61,11 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         </section>
       ) : null}
       {reservation.status === "claimed" || reservation.status === "draft" ? (
-        <p className="text-tinta-suave">Todavía no cierra. Falta que caigan las partes.</p>
+        <section className="tile flex flex-col items-center gap-3 px-5 py-8 text-center">
+          <Emoji name="hourglass" alt="" size={72} />
+          <h2 className="font-display text-3xl font-semibold text-tinta">Todavía no cierra</h2>
+          <p className="font-bold text-tinta">Falta que caigan las partes. Cuando todos paguen, aquí ves cómo quedó la reta.</p>
+        </section>
       ) : null}
       <ul className="flex flex-col gap-2">
         {notices.map((notice) => (
@@ -70,7 +74,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
           </li>
         ))}
       </ul>
-      <Link className="btn btn-ghost w-fit" href={`/app/retas/${id}`}>
+      <Link className="btn btn-ghost mx-auto" href={`/app/retas/${id}`}>
         Volver a la reta
       </Link>
     </main>
