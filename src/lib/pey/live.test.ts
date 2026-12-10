@@ -258,6 +258,7 @@ describe("conciliación con pey", () => {
     });
     expect(qr.qrId).toBe("qr-live");
     expect(pushFailureMessage(new PeyError(400, "CREATE_CODI_PN_ERROR", "El teléfono no está registrado en Banxico"))).toMatch(/no está en CoDi/);
+    expect(paymentHint({ status: "pending", peyTransactionId: null, qrImage: null, chargeExpiresAt: null })).toBeNull();
     expect(paymentHint({ status: "expired", peyTransactionId: null, qrImage: null, chargeExpiresAt: null })).toMatch(/Genera el código/);
     expect(paymentHint({ status: "sent", peyTransactionId: "tx", qrImage: null, chargeExpiresAt: null })).toMatch(/Te mandamos la notificación/);
     expect(paymentHint({ status: "sent", peyTransactionId: "tx", qrImage: null, chargeExpiresAt: "2020-01-01T00:00:00.000Z" })).toMatch(/ya caducó/);

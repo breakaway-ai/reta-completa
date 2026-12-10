@@ -67,6 +67,7 @@ export function paymentHint(
   if (payment.status === "paid" || payment.status === "covered") return null;
   if (qrStillShown(payment, now)) return null;
   if (!payment.peyTransactionId) {
+    if (payment.status === "pending") return null;
     return "No pudimos mandar la notificación a tu celular. Genera el código y págala desde la app del banco.";
   }
   if (payment.chargeExpiresAt && payment.chargeExpiresAt <= now) {
@@ -789,8 +790,7 @@ async function issueSharesViaSecret(reservationId: string, secret: string) {
   const payee = context.reservation.paymentMode === "direct" ? "owner" : "captain";
   const bank =
     outboundBankAccountId(payee === "owner" ? context.court.peyBankAccountId : context.captain.peyBankAccountId) ?? null;
-  let shares = context.shares;
-  if (shares.length === 0) {
+  if (context.shares.length === 0) {
     const assigned = rosterShares(
       context.reservation.totalCents,
       context.reservation.depositCents,
@@ -811,84 +811,11 @@ async function issueSharesViaSecret(reservationId: string, secret: string) {
         bankAccountId: bank,
       };
     });
-    const stored = await remote.insertSharePayments(secret, reservationId, rows);
-    shares = stored.map((row) => {
-      const source = rows.find((item) => item.playerId === row.playerId);
-      return {
-        id: row.id,
-        playerId: row.playerId,
-        status: row.status,
-        amountCents: source?.amountCents ?? 0,
-        chargeCents: source?.chargeCents ?? 0,
-        numRef: source?.numRef ?? "",
-        concept: source?.concept ?? "",
-        bankAccountId: source?.bankAccountId ?? bank,
-        peyTransactionId: null,
-        peyQrId: null,
-      };
-    });
+    await remote.insertSharePayments(secret, reservationId, rows);
   }
-  for (const share of shares) {
-    if (share.status !== "pending" && share.status !== "expired") continue;
-    const player = context.players.find((item) => item.id === share.playerId);
-    if (!player) continue;
-    const draft = blankPayment(share.id, reservationId, share.playerId, outboundBankAccountId(share.bankAccountId) ?? null);
-    draft.amountCents = share.amountCents || context.shares.find((item) => item.id === share.id)?.amountCents || 0;
-    draft.chargeCents = share.chargeCents || chargeAmountCents(draft.amountCents);
-    draft.numRef = share.numRef || buildNumRef();
-    draft.concept = share.concept || buildConcept(context.reservation.startsAt, context.teamName);
-    try {
-      if (!player.phone10) throw new PeyError(400, "NO_PHONE", "Falta el celular para la notificación.");
-      await attachPush(draft, player.phone10);
-      await remote.saveSentCharge(secret, {
-        paymentId: draft.id,
-        status: "sent",
-        peyTransactionId: draft.peyTransactionId,
-        peyCodiId: draft.peyCodiId,
-        peyQrId: draft.peyQrId,
-        qrString: draft.qrString,
-        qrImage: draft.qrImage,
-        bankAccountId: draft.bankAccountId,
-        chargeExpiresAt: draft.chargeExpiresAt,
-        numRef: draft.numRef,
-        attempt: 1,
-        attemptId: crypto.randomUUID(),
-      });
-    } catch (error) {
-      console.error(`[reta] no se pudo cobrar ${share.id}`, error);
-    }
-  }
-}
-
-function blankPayment(id: string, reservationId: string, playerId: string | null, bankAccountId: string | null): Payment {
-  return {
-    id,
-    reservationId,
-    playerId,
-    kind: "share",
-    amountCents: 0,
-    chargeCents: 0,
-    status: "pending",
-    payee: "captain",
-    numRef: "",
-    concept: "",
-    peyTransactionId: null,
-    peyCodiId: null,
-    peyQrId: null,
-    qrString: null,
-    qrImage: null,
-    bankAccountId,
-    payerClabe: null,
-    trackingKey: null,
-    datePaid: null,
-    chargeExpiresAt: null,
-    attempt: 0,
-    createdAt: new Date().toISOString(),
-  };
 }
 
 async function issueSharesInSession(reservationId: string): Promise<void> {
-  const todo: { paymentId: string; phone10: string }[] = [];
   await withData((data) => {
     const reservation = data.reservations.find((item) => item.id === reservationId);
     if (!reservation || reservation.status !== "claimed") return;
@@ -896,12 +823,6 @@ async function issueSharesInSession(reservationId: string): Promise<void> {
     const existing = data.payments.filter((payment) => payment.reservationId === reservationId && payment.kind === "share");
     if (existing.length > 0) {
       if (!reservation.sharesIssuedAt) reservation.sharesIssuedAt = new Date().toISOString();
-      for (const payment of existing) {
-        if (payment.status === "pending") {
-          const player = data.players.find((item) => item.id === payment.playerId);
-          if (player) todo.push({ paymentId: payment.id, phone10: player.phone10 });
-        }
-      }
       return;
     }
     const captain = data.users.find((user) => user.id === reservation.captainId);
@@ -940,17 +861,9 @@ async function issueSharesInSession(reservationId: string): Promise<void> {
         attempt: 0,
         createdAt: new Date().toISOString(),
       });
-      if (!covered) todo.push({ paymentId, phone10: player.phone10 });
     });
     reservation.sharesIssuedAt = new Date().toISOString();
   });
-  for (const item of todo) {
-    try {
-      await sendPayment(item.paymentId, item.phone10);
-    } catch (error) {
-      console.error(`[reta] no se pudo cobrar ${item.paymentId}`, error);
-    }
-  }
 }
 
 export async function applyRawWebhook(raw: string, headers: Headers): Promise<{ status: number; body: { result?: string; error?: string } }> {

@@ -185,6 +185,23 @@ export async function retryAction(form: FormData) {
   redirect(notice ? withNotice(back, notice) : back);
 }
 
+export async function sendChargeAction(form: FormData) {
+  if (peyMode() !== "mock") await requireUser();
+  const paymentId = String(form.get("paymentId") ?? "");
+  const next = String(form.get("next") ?? "/app");
+  const back = next.startsWith("/") ? next : "/app";
+  let notice: string | null = null;
+  try {
+    await resendCharge(paymentId);
+  } catch (error) {
+    if (typeof error === "object" && error && "digest" in error) throw error;
+    console.error(error);
+    const message = error instanceof Error ? error.message : "";
+    notice = /no está en CoDi|Banxico|registrad/i.test(message) ? "codi" : "mal";
+  }
+  redirect(notice ? withNotice(`/pagar/${paymentId}`, notice) : back);
+}
+
 export async function payoutAction(form: FormData) {
   const user = await requireUser();
   const reservationId = String(form.get("reservationId") ?? "");
