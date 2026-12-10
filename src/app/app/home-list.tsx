@@ -25,21 +25,10 @@ const tabs = [
   { id: "pasadas", label: "Pasadas", emoji: "hourglass" },
 ] as const;
 
-function CardBusy() {
-  return (
-    <span className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-[1.75rem] bg-papel/85 font-extrabold text-cancha" aria-hidden>
-      <span className="size-7 animate-spin rounded-full border-4 border-cancha border-t-transparent" />
-      Abriendo…
-    </span>
-  );
-}
-
 export function HomeList({ items }: { items: HomeItem[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("activas");
-  const [pendingId, setPendingId] = useState<string | null>(null);
   function openReta(id: string) {
-    setPendingId(id);
     router.push(`/app/retas/${id}`);
   }
   const shown = items.filter((item) => {
@@ -73,7 +62,7 @@ export function HomeList({ items }: { items: HomeItem[] }) {
           {shown.map((item) => (
             <li key={item.id}>
               <article
-                className="tile relative flex cursor-pointer flex-col gap-3 p-4"
+                className="tile flex cursor-pointer flex-col gap-3 p-4"
                 role="link"
                 tabIndex={0}
                 aria-label={item.title}
@@ -114,7 +103,6 @@ export function HomeList({ items }: { items: HomeItem[] }) {
                     ) : null}
                   </span>
                 )}
-                {pendingId === item.id ? <CardBusy /> : null}
               </article>
             </li>
           ))}
