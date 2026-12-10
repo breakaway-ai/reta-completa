@@ -124,7 +124,7 @@ export function SplitDemo() {
               {paid === 0
                 ? "Nadie ha pagado su parte."
                 : done
-                  ? "3 de 3. Ya Pagaron."
+                  ? "3 de 3. ya pagaron."
                   : `${paid} de 3 ya pagaron.`}
             </p>
           </div>
