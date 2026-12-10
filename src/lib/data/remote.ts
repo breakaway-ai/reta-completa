@@ -650,7 +650,15 @@ export type ChargeContext = {
   court: { id: string; name: string; clabe: string; peyBankAccountId: string | null };
   players: { id: string; name: string; phone10: string; email: string | null }[];
   shares: { id: string; playerId: string; status: string; amountCents: number; chargeCents: number; numRef: string; concept: string; bankAccountId: string | null; peyTransactionId: string | null; peyQrId: string | null }[];
-  payments: { id: string; playerId: string | null; kind: string; status: string; amountCents: number }[];
+  payments: {
+    id: string;
+    playerId: string | null;
+    kind: string;
+    status: string;
+    amountCents: number;
+    attempt?: number;
+    peyTransactionId?: string | null;
+  }[];
 };
 
 export async function chargeContext(secret: string, reservationId: string): Promise<ChargeContext> {

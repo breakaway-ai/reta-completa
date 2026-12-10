@@ -753,7 +753,15 @@ async function afterConfirmed(applied: { result: FlowResult; reservationId: stri
   if (applied.result === "confirmed") await issueSettlement(applied.reservationId);
 }
 
-type SettlementIssue = { settlementId: string; captainPhone: string | null } | null;
+type SettlementIssue = { settlementId: string; captainPhone: string | null; send: boolean } | null;
+
+/** First CoDi push only: pending, never attempted, no pey transaction yet. */
+export function settlementShouldSend(payment: Pick<Payment, "status" | "attempt" | "peyTransactionId">): boolean {
+  if (payment.status !== "pending") return false;
+  if (payment.attempt !== 0) return false;
+  if (payment.peyTransactionId) return false;
+  return true;
+}
 
 export async function issueSettlement(reservationId: string): Promise<void> {
   let issued: SettlementIssue = null;
@@ -769,7 +777,7 @@ export async function issueSettlement(reservationId: string): Promise<void> {
     }
   }
   if (!issued) issued = await issueSettlementInSession(reservationId);
-  if (!issued?.settlementId) return;
+  if (!issued?.settlementId || !issued.send) return;
   try {
     await sendPayment(issued.settlementId, issued.captainPhone);
   } catch (error) {
@@ -784,7 +792,15 @@ async function issueSettlementViaSecret(reservationId: string, secret: string): 
   const existing = context.payments.find((payment) => payment.kind === "settlement");
   if (existing) {
     if (existing.status === "paid" || existing.status === "covered") return null;
-    return { settlementId: existing.id, captainPhone: context.captain.phone10 };
+    return {
+      settlementId: existing.id,
+      captainPhone: context.captain.phone10,
+      send: settlementShouldSend({
+        status: existing.status as Payment["status"],
+        attempt: existing.attempt ?? 0,
+        peyTransactionId: existing.peyTransactionId ?? null,
+      }),
+    };
   }
   const paymentId = crypto.randomUUID();
   const concept = buildConcept(context.reservation.startsAt, context.teamName);
@@ -811,12 +827,13 @@ async function issueSettlementViaSecret(reservationId: string, secret: string): 
   });
   if (created.skipped || !created.id) return null;
   if (created.status === "paid" || created.status === "covered") return null;
-  return { settlementId: created.id, captainPhone: context.captain.phone10 };
+  return { settlementId: created.id, captainPhone: context.captain.phone10, send: true };
 }
 
 async function issueSettlementInSession(reservationId: string): Promise<SettlementIssue> {
   let settlementId = "";
   let captainPhone: string | null = null;
+  let send = false;
   await withData((data) => {
     const reservation = data.reservations.find((item) => item.id === reservationId);
     if (!reservation || reservation.status !== "confirmed") return;
@@ -866,6 +883,7 @@ async function issueSettlementInSession(reservationId: string): Promise<Settleme
       if (existing.status !== "paid" && existing.status !== "covered") {
         settlementId = existing.id;
         captainPhone = captain.phone10;
+        send = settlementShouldSend(existing);
       }
       return;
     }
@@ -896,9 +914,10 @@ async function issueSettlementInSession(reservationId: string): Promise<Settleme
       createdAt: now,
     });
     captainPhone = captain.phone10;
+    send = true;
   });
   if (!settlementId) return null;
-  return { settlementId, captainPhone };
+  return { settlementId, captainPhone, send };
 }
 
 export async function reconcileReservation(reservationId: string): Promise<void> {

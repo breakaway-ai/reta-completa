@@ -136,7 +136,9 @@ begin
         'playerId', p.player_id,
         'kind', p.kind,
         'status', p.status,
-        'amountCents', p.amount_cents
+        'amountCents', p.amount_cents,
+        'attempt', p.attempt,
+        'peyTransactionId', p.pey_transaction_id
       ))
       from payments p
       where p.reservation_id = v_res.id
