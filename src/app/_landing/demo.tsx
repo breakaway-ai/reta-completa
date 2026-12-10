@@ -6,7 +6,7 @@ import { CastLoop } from "./cast";
 const FRIENDS = [
   { name: "Ana", amount: "$300", left: "18.7%", top: "23%" },
   { name: "Luis", amount: "$300", left: "48%", top: "17%" },
-  { name: "Sofi", amount: "$300", left: "78%", top: "17%" },
+  { name: "Diego", amount: "$300", left: "78%", top: "17%" },
 ] as const;
 
 /** El capi parte la hora. Los checks caen sobre el equipo, no sobre el celular. */
@@ -81,8 +81,9 @@ export function SplitDemo() {
             El capi parte la cancha. El equipo se anota.
           </h2>
           <p className="mt-3 max-w-[52ch] text-tinta-suave">
-            La hora cuesta $1,200 y son 4, contando a Beto: $300 cada quien. Beto deja $200 de apartado, directo a la cancha. Ana, Luis y
-            Sofi pagan sus $300 directo a la cancha. Al cerrar, Beto paga los $100 que le faltan de su parte.
+            La hora cuesta $1,200 y son 4, contando a Beto: $300 cada quien. Beto paga su apartado de $200 con CoDi y la hora queda apartada
+            en automático. A Ana, Luis y Diego les llega su cobro CoDi de $300, directo a la cancha. Cuando cae el último, la app le genera a
+            Beto el cobro CoDi de los $100 que le faltan de su parte.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-primary" onClick={() => play(false)} disabled={running}>
@@ -124,13 +125,13 @@ export function SplitDemo() {
             png="/landing/jugadores.png"
             width={1080}
             height={900}
-            alt="Ana, Luis y Sofi miran su celular mientras les llega el cobro."
+            alt="Ana, Luis y Diego miran su celular mientras les llega el cobro."
             className="w-full"
             sharp={done}
           />
         {done ? (
           <p className="mt-3 rounded-2xl bg-cancha-deep px-4 py-3 text-center text-sm font-semibold text-crema">
-            Reta completa. Beto le paga a la cancha los $100 que le faltan de su parte, con la referencia «Halcones».
+            Ya pagaron todos. La app le generó a Beto el cobro CoDi de los $100 que le faltan de su parte.
           </p>
         ) : null}
         </div>
