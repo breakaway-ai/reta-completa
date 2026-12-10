@@ -118,21 +118,25 @@ export function CreateRetaForm({
             </button>
           </div>
           {days.every((day) => day.slots.length === 0 || day.key < todayKey) ? <p className="text-tinta">Esta semana no tiene horarios libres.</p> : null}
-          <div className="grid grid-cols-7 gap-1 overflow-visible">
+          <div className="grid grid-cols-2 gap-3">
             {days.map((day) => {
               const past = day.key < todayKey;
               const free = past ? 0 : day.slots.length;
+              const when = day.key === todayKey ? "Hoy" : day.key === (horizon[1] ?? "") ? "Mañana" : dayWeekday(day.key);
               return (
                 <button
                   key={day.key}
                   type="button"
                   data-day={day.key}
                   disabled={past || free === 0}
-                  className="btn btn-sol btn-pop-line h-auto min-h-16 w-full flex-col gap-0 px-0.5 py-1 text-[10px] leading-tight"
+                  className="tile flex min-h-36 flex-col items-start justify-between p-4 text-left disabled:opacity-45"
                   onClick={() => setDayKey(day.key)}
                 >
-                  <span className="font-extrabold">{dayChip(day.key, todayKey, horizon[1] ?? "")}</span>
-                  <span>{past ? "Pasó" : free === 0 ? "Lleno" : String(free)}</span>
+                  <span>
+                    <span className="text-xs font-extrabold tracking-wide text-cancha uppercase">{when}</span>
+                    <span className="mt-1 block font-display text-2xl leading-none font-semibold text-tinta">{dayDate(day.key)}</span>
+                  </span>
+                  <span className="text-sm font-bold text-tinta">{past ? "Ya pasó" : freeLabel(free)}</span>
                 </button>
               );
             })}
@@ -233,24 +237,32 @@ export function CreateRetaForm({
   );
 }
 
-function dayChip(key: string, today: string, tomorrow: string): string {
-  if (key === today) return "Hoy";
-  if (key === tomorrow) return "Mañ";
-  const date = new Date(`${key}T12:00:00-06:00`);
-  const weekday = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", weekday: "short" }).format(date).replace(/\./g, "");
-  const day = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", day: "numeric" }).format(date);
-  return `${weekday} ${day}`;
-}
-
-function dayTitle(key: string, today: string, tomorrow: string): string {
-  if (key === today) return "Hoy";
-  if (key === tomorrow) return "Mañana";
+function dayDate(key: string): string {
   const date = new Date(`${key}T12:00:00-06:00`);
   const part = (type: "weekday" | "day" | "month") =>
     new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", [type]: type === "day" ? "numeric" : "short" })
       .format(date)
       .replace(/\./g, "");
   return `${part("weekday")} ${part("day")} ${part("month")}`;
+}
+
+function dayWeekday(key: string): string {
+  return new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", weekday: "long" })
+    .format(new Date(`${key}T12:00:00-06:00`))
+    .replace(/\./g, "");
+}
+
+function freeLabel(count: number): string {
+  if (count === 0) return "Sin horas libres";
+  if (count === 1) return "1 hora libre";
+  return `${count} horas libres`;
+}
+
+function dayTitle(key: string, today: string, tomorrow: string): string {
+  const date = dayDate(key);
+  if (key === today) return `Hoy, ${date}`;
+  if (key === tomorrow) return `Mañana, ${date}`;
+  return date;
 }
 
 function hourLabel(iso: string): string {
