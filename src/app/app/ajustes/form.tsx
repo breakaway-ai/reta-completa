@@ -40,8 +40,11 @@ export function SettingsForm({
   const clabeError = clabeLengthError(clabeValue);
   const dirty =
     nameValue.trim() !== name || phoneValue.trim() !== (phone ?? "") || clabeValue.replace(/\D/g, "").length > 0;
-  const tone = clabeView === "active" ? "bg-[#E7F6EA]" : clabeView === "pending" ? "bg-[#FFF6CC]" : "bg-papel";
   const label = statusLabel(clabeView, clabeDetail);
+  const clabeClass =
+    clabeView === "active"
+      ? "flex w-full items-center justify-between gap-3 rounded-2xl bg-[#E7F6EA] px-4 py-3 text-left font-bold"
+      : `field flex w-full cursor-pointer items-center justify-between gap-3 text-left font-normal ${clabeView === "pending" ? "field-review" : ""}`;
   return (
     <form action={action} className="flex flex-col gap-4">
       <label className="text-sm font-bold text-tinta">
@@ -62,7 +65,7 @@ export function SettingsForm({
       <div className="text-sm font-bold text-tinta">
         <span className="mb-1 flex items-center gap-2"><Emoji name="bank" alt="" size={28} /> CLABE</span>
         {clabeMask && !editClabe ? (
-          <button type="button" className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left font-bold ${tone}`} onClick={() => setEditClabe(true)}>
+          <button type="button" className={clabeClass} onClick={() => setEditClabe(true)}>
             <span>{clabeMask}</span>
             {label ? <span className="shrink-0 text-sm font-extrabold">{label}</span> : <span className="text-sm text-cancha">Cambiar</span>}
           </button>

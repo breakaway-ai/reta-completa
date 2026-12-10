@@ -22,6 +22,7 @@ export function ArmarButton({ className = "" }: { className?: string }) {
 
 export function MobileArmar() {
   const path = usePathname() ?? "";
-  if (path.startsWith("/app/ajustes") || path.startsWith("/app/retas/nueva") || path.startsWith("/app/canchas")) return null;
+  const payment = path.includes("/deposito") || path.startsWith("/pagar");
+  if (payment || path.startsWith("/app/ajustes") || path.startsWith("/app/retas/nueva") || path.startsWith("/app/canchas")) return null;
   return <ArmarButton className="fab-mobile fixed right-4 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-50 px-5" />;
 }

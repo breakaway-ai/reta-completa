@@ -135,6 +135,10 @@
   color: var(--color-tinta);
 }
 .field:focus { outline: 3px solid color-mix(in srgb, var(--color-cancha) 35%, var(--color-papel)); border-color: var(--color-cancha); }
+.field-review {
+  background: #fff;
+  border: 2px solid #e2b400;
+}
 .badge {
   display: inline-flex;
   align-items: center;
