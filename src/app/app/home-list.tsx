@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Emoji } from "@/components/emoji";
 import { PaidMark } from "@/components/paid-mark";
@@ -24,8 +25,23 @@ const tabs = [
   { id: "pasadas", label: "Pasadas", emoji: "hourglass" },
 ] as const;
 
+function CardBusy() {
+  return (
+    <span className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-[1.75rem] bg-papel/85 font-extrabold text-cancha" aria-hidden>
+      <span className="size-7 animate-spin rounded-full border-4 border-cancha border-t-transparent" />
+      Abriendo…
+    </span>
+  );
+}
+
 export function HomeList({ items }: { items: HomeItem[] }) {
+  const router = useRouter();
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("activas");
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  function openReta(id: string) {
+    setPendingId(id);
+    router.push(`/app/retas/${id}`);
+  }
   const shown = items.filter((item) => {
     if (tab === "pasadas") return item.past;
     if (tab === "juego") return item.kind === "play" && !item.past;
@@ -56,14 +72,26 @@ export function HomeList({ items }: { items: HomeItem[] }) {
         <ul className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-2">
           {shown.map((item) => (
             <li key={item.id}>
-              <article className="tile flex flex-col gap-3 p-4">
-                <Link href={item.kind === "mine" ? `/app/retas/${item.id}` : item.payHref ?? `/app/retas/${item.id}`} className="flex items-center gap-3">
+              <article
+                className="tile relative flex cursor-pointer flex-col gap-3 p-4"
+                role="link"
+                tabIndex={0}
+                aria-label={item.title}
+                onClick={() => openReta(item.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openReta(item.id);
+                  }
+                }}
+              >
+                <span className="flex items-center gap-3">
                   <Emoji name={item.emoji} alt="" size={48} />
                   <span className="min-w-0">
                     <span className="block truncate font-display text-2xl font-semibold text-tinta">{item.title}</span>
                     <span className="block text-sm text-tinta">{item.court} · {item.when}</span>
                   </span>
-                </Link>
+                </span>
                 {item.kind === "mine" ? (
                   <span className="flex flex-wrap gap-2">
                     {item.players.map((player) => (
@@ -79,9 +107,14 @@ export function HomeList({ items }: { items: HomeItem[] }) {
                       {item.payHref ? <Emoji name="hourglass" alt="" size={22} /> : <PaidMark />}
                       {item.shareLabel}
                     </span>
-                    {item.payHref ? <Link className="btn btn-primary btn-pop" href={item.payHref}>Pagar</Link> : null}
+                    {item.payHref ? (
+                      <Link className="btn btn-primary btn-pop" href={item.payHref} onClick={(event) => event.stopPropagation()}>
+                        Pagar
+                      </Link>
+                    ) : null}
                   </span>
                 )}
+                {pendingId === item.id ? <CardBusy /> : null}
               </article>
             </li>
           ))}
