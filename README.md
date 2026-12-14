@@ -21,7 +21,7 @@ Cada cobro mueve la reserva: el apartado aparta la hora, los pagos del equipo se
 
 Proyecto para el **Hackatón México 2026** · Next.js · Supabase · CoDi vía API de pey
 
-> **Aviso para quien pruebe la demo:** canchas y reservas son **ficticias**. Los CoDi son reales pero en **modo prueba** ($0.01 al banco); el dinero va a una **cuenta de demostración del equipo**, no a los dueños de la app, y **no hay devoluciones automáticas**.
+> **Aviso para quien pruebe la demo:** canchas y reservas son **ficticias**. Los CoDi son reales pero en **modo prueba** ($0.01 al banco); el dinero va a una **cuenta de demostración**, no a los dueños de la app, y **no hay devoluciones automáticas**.
 
 </div>
 

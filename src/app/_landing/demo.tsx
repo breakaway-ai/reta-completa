@@ -132,24 +132,24 @@ export function SplitDemo() {
       </div>
 
       <div className="mx-auto mt-8 w-full max-w-[560px]">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:hidden">
           {FRIENDS.map((friend, index) => (
             <div
               key={friend.name}
-              className={`rounded-2xl border-2 px-2 py-3 text-center text-sm font-extrabold ${paid > index ? "border-cancha bg-cancha text-papel" : "border-cancha bg-papel text-cancha"}`}
+              className={`rounded-2xl border-2 px-1.5 py-2.5 text-center text-xs font-extrabold ${paid > index ? "border-cancha bg-cancha text-papel" : "border-cancha bg-papel text-cancha"}`}
             >
               {friend.name}
-              <span className="mt-1 block font-display text-lg">
+              <span className="mt-0.5 block font-display text-base leading-tight">
                 {paid > index ? "Ya pagó" : friend.amount}
               </span>
             </div>
           ))}
         </div>
-        <div className="relative mt-2">
+        <div className="relative mt-6 sm:mt-2">
           {FRIENDS.map((friend, index) => (
             <p
               key={friend.name}
-              className={`pay-chip ${paid > index ? "is-paid" : ""}`}
+              className={`pay-chip hidden sm:flex ${paid > index ? "is-paid" : ""}`}
               style={{ left: friend.left, top: friend.top }}
             >
               <span aria-hidden>{paid > index ? "✓" : "·"}</span>

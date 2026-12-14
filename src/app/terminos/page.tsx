@@ -17,7 +17,7 @@ export default function TerminosPage() {
       </p>
       <p>
         Si pagas con CoDi en la demostración, el cargo que sale a tu banco es de $0.01 por movimiento (aunque la
-        pantalla muestre otra cantidad). Ese dinero va a una cuenta de prueba del equipo desarrollador, no al dueño o
+        pantalla muestre otra cantidad). Ese dinero va a una cuenta de demostración, no al dueño o
         capitán que ves en la interfaz. No hay devoluciones automáticas: trata cualquier pago como donación al demo; si
         pagaste por error, escríbenos por la página de contacto y lo vemos a mano, sin garantía.
       </p>

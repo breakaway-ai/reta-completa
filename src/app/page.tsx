@@ -81,7 +81,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-14 sm:px-6 md:gap-24 md:py-20">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-14 sm:gap-16 sm:px-6 md:gap-24 md:py-20">
           <HackathonNoticeBanner />
           <SplitDemo />
 
