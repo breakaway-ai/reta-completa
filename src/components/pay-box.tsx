@@ -45,7 +45,8 @@ export function PayBox({
       <p className="font-display text-4xl font-semibold text-cancha-deep">{formatMXN(payment.amountCents)}</p>
       {test || payment.chargeCents !== payment.amountCents ? (
         <p className="rounded-xl border border-cancha bg-papel px-3 py-2 text-sm font-semibold text-cancha">
-          Es prueba: al banco le pedimos {formatMXN(payment.chargeCents)}.
+          Es prueba del hackatón: al banco le pedimos {formatMXN(payment.chargeCents)}. Va a una cuenta de demostración;
+          no se devuelve solo.
         </p>
       ) : null}
       <p className="text-sm text-tinta-suave">Concepto: {payment.concept}</p>

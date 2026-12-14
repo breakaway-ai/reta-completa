@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HackathonNoticeBanner } from "@/components/hackathon-notice";
 import { requireUser } from "@/lib/auth/current";
 import { expireAndResend } from "@/lib/service/flow";
 import { Emoji } from "@/components/emoji";
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         </header>
         <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col overflow-visible px-4 pt-4 pb-44 min-[900px]:px-8 min-[900px]:pt-8 min-[900px]:pb-12">
+          <HackathonNoticeBanner className="mb-5" />
           {children}
         </div>
       </div>

@@ -4,6 +4,7 @@ import { LandingMotion } from "./_landing/animations";
 import { MOTION_BOOT } from "./_landing/boot";
 import { CastLoop } from "./_landing/cast";
 import { SplitDemo } from "./_landing/demo";
+import { HackathonNoticeBanner } from "@/components/hackathon-notice";
 import { LandingHeader } from "./_landing/header";
 
 export const metadata = {
@@ -81,6 +82,7 @@ export default function Landing() {
         </section>
 
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-14 sm:px-6 md:gap-24 md:py-20">
+          <HackathonNoticeBanner />
           <SplitDemo />
 
           <section data-reveal className="border-y border-line py-8">
@@ -144,7 +146,10 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-tinta-suave">Los cobros CoDi son reales y las canchas ya vienen cargadas.</p>
+            <p className="mt-4 text-tinta-suave">
+              En esta demostración las canchas ya vienen cargadas y los cobros CoDi usan montos de prueba; lee el aviso
+              de arriba antes de pagar.
+            </p>
           </section>
 
           <section aria-label="En la cancha" className="flex gap-4 overflow-x-auto pb-2">

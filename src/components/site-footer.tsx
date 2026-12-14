@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HACKATHON_DEMO_LEAD, HACKATHON_DEMO_PAYMENTS } from "@/components/hackathon-notice";
 
 const LINKS = [
   { href: "/privacidad", label: "Aviso de privacidad" },
@@ -18,6 +19,8 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
         <p>
           <span className="font-display text-base font-semibold text-cancha-deep">Reta Completa</span>
           <span className="mt-1 block">Breakaway AI · Hecho en México para el Hackatón México 2026</span>
+          <span className="mt-2 block max-w-md text-xs leading-snug">{HACKATHON_DEMO_LEAD}</span>
+          <span className="mt-1 block max-w-md text-xs leading-snug">{HACKATHON_DEMO_PAYMENTS}</span>
         </p>
         <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {LINKS.map((link) => (

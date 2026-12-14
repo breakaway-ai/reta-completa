@@ -10,6 +10,17 @@ export default function TerminosPage() {
         Reta Completa es una demostración del Hackatón México 2026. Al usarla aceptas que el servicio puede cambiar o
         apagarse al terminar el evento.
       </p>
+      <h2 className="font-display text-2xl font-semibold text-cancha-deep">Demostración, no servicio real</h2>
+      <p>
+        Las canchas, horarios y reservas que ves en la app son ficticios: sirven para mostrar el flujo del producto, no
+        para apartar una cancha de verdad ni para contratar con los nombres que aparecen en pantalla.
+      </p>
+      <p>
+        Si pagas con CoDi en la demostración, el cargo que sale a tu banco es de $0.01 por movimiento (aunque la
+        pantalla muestre otra cantidad). Ese dinero va a una cuenta de prueba del equipo desarrollador, no al dueño o
+        capitán que ves en la interfaz. No hay devoluciones automáticas: trata cualquier pago como donación al demo; si
+        pagaste por error, escríbenos por la página de contacto y lo vemos a mano, sin garantía.
+      </p>
       <h2 className="font-display text-2xl font-semibold text-cancha-deep">La hora y el dinero</h2>
       <p>
         La renta es entre el equipo y el dueño de la cancha. El apartado entra a la cuenta del dueño. En el modo del
