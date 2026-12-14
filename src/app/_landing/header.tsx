@@ -25,10 +25,7 @@ export function LandingHeader() {
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        <div className="min-w-0">
-          <p className="font-display text-xl leading-none font-semibold tracking-tight sm:text-2xl">Reta Completa</p>
-          <p className="mt-1 text-[0.7rem] font-bold tracking-wider uppercase opacity-80">Jue · 21:00</p>
-        </div>
+        <p className="min-w-0 font-display text-xl leading-none font-semibold tracking-tight sm:text-2xl">Reta Completa</p>
         <div className="flex shrink-0 items-center gap-1">
           <Link href="/entrar" className={`btn px-3 ${onLight ? "btn-on-dark" : "btn-ghost"}`}>
             Entrar
