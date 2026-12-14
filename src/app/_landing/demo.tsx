@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CastLoop } from "./cast";
 
 const FRIENDS = [
-  { name: "Ana", amount: "$300", left: "18.7%", top: "23%" },
-  { name: "Luis", amount: "$300", left: "48%", top: "17%" },
-  { name: "Diego", amount: "$300", left: "78%", top: "17%" },
+  { name: "Ana", amount: "$300", left: "22%", top: "22%" },
+  { name: "Luis", amount: "$300", left: "50%", top: "18%" },
+  { name: "Diego", amount: "$300", left: "76%", top: "18%" },
 ] as const;
 
 /** El capi parte la hora. Los checks caen sobre el equipo, no sobre el celular. */
@@ -132,30 +132,30 @@ export function SplitDemo() {
       </div>
 
       <div className="mx-auto mt-8 w-full max-w-[560px]">
-        <div className="grid grid-cols-3 gap-2 sm:hidden">
+        <ul className="flex flex-col gap-2 md:hidden">
           {FRIENDS.map((friend, index) => (
-            <div
+            <li
               key={friend.name}
-              className={`rounded-2xl border-2 px-1.5 py-2.5 text-center text-xs font-extrabold ${paid > index ? "border-cancha bg-cancha text-papel" : "border-cancha bg-papel text-cancha"}`}
+              className={`flex min-h-11 items-center justify-between gap-3 rounded-2xl border-2 px-3 py-2 text-sm font-extrabold ${paid > index ? "border-cancha bg-cancha text-papel" : "border-cancha bg-papel text-cancha"}`}
             >
-              {friend.name}
-              <span className="mt-0.5 block font-display text-base leading-tight">
+              <span>{friend.name}</span>
+              <span className="font-display text-base tabular-nums">
                 {paid > index ? "Ya pagó" : friend.amount}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
-        <div className="relative mt-6 sm:mt-2">
+        </ul>
+        <div className="relative mt-5 md:mt-2">
           {FRIENDS.map((friend, index) => (
             <p
               key={friend.name}
-              className={`pay-chip hidden sm:flex ${paid > index ? "is-paid" : ""}`}
+              className={`pay-chip hidden md:flex ${paid > index ? "is-paid" : ""}`}
               style={{ left: friend.left, top: friend.top }}
             >
               <span aria-hidden>{paid > index ? "✓" : "·"}</span>
               {friend.name} {friend.amount}
               <span className="font-bold">
-                {paid > index ? "Ya pagó" : "Espera el aviso"}
+                {paid > index ? "Ya pagó" : "Pendiente"}
               </span>
             </p>
           ))}
