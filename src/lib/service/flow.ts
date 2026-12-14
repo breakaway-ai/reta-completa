@@ -116,9 +116,29 @@ export async function registerPersonClabe(input: { userId: string; name: string;
   }
 }
 
+/** Live sync with pey when we already know the bank-account id (GET /bank-account/{id}). */
+async function syncClabeStatusFromPey(userId: string, peyBankAccountId: string | null, status: CodiStatus): Promise<CodiStatus> {
+  if (peyMode() === "mock" || !peyBankAccountId || status === "active") return status;
+  try {
+    const account = await getBankAccount(peyBankAccountId);
+    const next = mapCodiStatus(account.codiStatus);
+    if (next !== status) {
+      await withData((data) => {
+        const row = data.users.find((item) => item.id === userId);
+        if (row) row.codiStatus = next;
+      });
+      return next;
+    }
+  } catch (error) {
+    console.error("[pey] no se pudo consultar la CLABE", { bankAccountId: peyBankAccountId, error });
+  }
+  return status;
+}
+
 export async function saveCaptainClabe(userId: string, clabe: string, name: string, previous: { clabe: string | null; peyBankAccountId: string | null; codiStatus: CodiStatus }): Promise<{ id: string; codiStatus: CodiStatus }> {
   if (!needsClabeRegistration({ previousClabe: previous.clabe, nextClabe: clabe, peyBankAccountId: previous.peyBankAccountId })) {
-    return { id: previous.peyBankAccountId ?? "", codiStatus: previous.codiStatus };
+    const codiStatus = await syncClabeStatusFromPey(userId, previous.peyBankAccountId, previous.codiStatus);
+    return { id: previous.peyBankAccountId ?? "", codiStatus };
   }
   const account = await registerPersonClabe({ userId, name, clabe });
   await withData((data) => {
@@ -136,22 +156,7 @@ const CLABE_ERROR = "El banco no pudo activar esta CLABE. Prueba con otra.";
 export async function refreshClabeStatus(user: User): Promise<{ view: ClabeView; detail: string | null }> {
   if (!user.clabe) return { view: "none", detail: null };
   if (peyMode() === "mock") return { view: "active", detail: null };
-  let status = user.codiStatus;
-  if (user.peyBankAccountId && status !== "active") {
-    try {
-      const account = await getBankAccount(user.peyBankAccountId);
-      const next = mapCodiStatus(account.codiStatus);
-      if (next !== status) {
-        await withData((data) => {
-          const row = data.users.find((item) => item.id === user.id);
-          if (row) row.codiStatus = next;
-        });
-        status = next;
-      }
-    } catch (error) {
-      console.error("[pey] no se pudo consultar la CLABE", error);
-    }
-  }
+  const status = await syncClabeStatusFromPey(user.id, user.peyBankAccountId, user.codiStatus);
   return {
     view: clabeView({ clabe: user.clabe, codiStatus: status, mock: false }),
     detail: status === "error" ? CLABE_ERROR : null,

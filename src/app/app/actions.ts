@@ -88,14 +88,21 @@ export async function updateProfileAction(_prev: FormState, form: FormData): Pro
     clabe = normalized;
   }
   try {
-    if (clabe) await saveCaptainClabe(user.id, clabe, name, user);
+    let codiStatus = user.codiStatus;
+    if (clabe) {
+      const account = await saveCaptainClabe(user.id, clabe, name, user);
+      codiStatus = account.codiStatus;
+    }
     const { withData } = await import("@/lib/data/store");
     await withData((data) => {
       const row = data.users.find((item) => item.id === user.id);
       if (!row) throw new AppError("No encontramos tu cuenta.");
       row.name = name;
       row.phone10 = phone;
-      if (clabe) row.clabe = clabe;
+      if (clabe) {
+        row.clabe = clabe;
+        row.codiStatus = codiStatus;
+      }
     });
   } catch (error) {
     if (typeof error === "object" && error && "digest" in error) throw error;
