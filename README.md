@@ -472,7 +472,7 @@ Se usaron herramientas de IA para apoyar el desarrollo, el diseño y las ilustra
 
 ## 📽️ Video de demostración
 
-_Por agregar: enlace al video (máximo 3 minutos) con un cobro CoDi completo, desde que se genera el cobro hasta que la app reacciona al pago._
+[Ver demo en Google Drive](https://drive.google.com/file/d/1wUyBs0T4u5TY4r247oaauNybgvpvsTWC/view?usp=sharing) (~2:42, cobro CoDi capitán + compañero, lado a lado).
 
 ---
 
